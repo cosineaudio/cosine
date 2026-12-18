@@ -139,20 +139,5 @@ function lastPlayedLabel(entry: { lastPlayedAt?: string | null; daysSinceLastPla
         </ul>
       </InsightCard>
     </div>
-
-    <InsightCard v-if="exploration.yearCoverage.length" title="Coverage by release year">
-      <div class="mb-2 flex justify-end text-xs text-muted">heard / tracks</div>
-      <div class="max-h-72 overflow-y-auto pr-1">
-        <div class="grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
-          <div v-for="year in exploration.yearCoverage" :key="year.year" class="flex items-center gap-3">
-            <span class="w-10 shrink-0 font-mono text-xs text-muted">{{ year.year }}</span>
-            <div class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-2">
-              <div class="h-full rounded-full bg-text/80" :style="{ width: `${(year.heard / Math.max(1, year.total)) * 100}%` }" />
-            </div>
-            <span class="w-14 shrink-0 text-right font-mono text-xs text-muted">{{ year.heard }}/{{ year.total }}</span>
-          </div>
-        </div>
-      </div>
-    </InsightCard>
   </div>
 </template>

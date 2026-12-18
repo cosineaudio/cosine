@@ -120,8 +120,6 @@ public sealed record InsightsForgottenFavorite(
     DateTimeOffset? LastPlayedAt,
     int? DaysSinceLastPlay);
 
-public sealed record InsightsYearCoverage(int Year, int Total, int Heard);
-
 public sealed record InsightsDiscoveryMonth(string Period, int NewTracks, int TotalExplored);
 
 public sealed record InsightsExploration(
@@ -133,7 +131,6 @@ public sealed record InsightsExploration(
     IReadOnlyList<InsightsRediscoveredTrack> Rediscovered,
     IReadOnlyList<InsightsForgottenFavorite> ForgottenFavorites,
     IReadOnlyList<InsightsTopEntry> ComfortTracks,
-    IReadOnlyList<InsightsYearCoverage> YearCoverage,
     IReadOnlyList<InsightsDiscoveryMonth> Timeline);
 
 public sealed record InsightsHistogramBin(string Label, int Count);

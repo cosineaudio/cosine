@@ -108,7 +108,7 @@ public class ListeningInsightsControllerTests
                 new InsightsActivity([day], [], [], [], [], [], [], []),
                 new InsightsTop([], [], []),
                 new InsightsGenres([], [], [], 0, 0, 0),
-                new InsightsExploration(0, 0, 0, 0, 0, [], [], [], [], []),
+                new InsightsExploration(0, 0, 0, 0, 0, [], [], [], []),
                 new InsightsAudio(false, 0, 0, 0, null, null, null, [], [], [], [], [], []),
                 new InsightsSources([]),
                 new InsightsRecords(null, null, null, null, null, null, null, null, null, null));

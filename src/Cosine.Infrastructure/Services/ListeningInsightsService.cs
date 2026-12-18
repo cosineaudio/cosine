@@ -641,20 +641,6 @@ public sealed class ListeningInsightsService : IListeningInsightsService
             })
             .ToList();
 
-        // Unheard/listened share by release year.
-        var yearRows = await _db.Tracks.AsNoTracking()
-            .Select(t => new { t.Id, Year = t.Year ?? t.Album.Year })
-            .ToListAsync(ct);
-        var yearCoverage = yearRows
-            .Where(r => r.Year is > 0)
-            .GroupBy(r => r.Year!.Value)
-            .Select(g => new InsightsYearCoverage(
-                g.Key,
-                g.Count(),
-                g.Count(r => allTrackStats.ContainsKey(r.Id))))
-            .OrderBy(y => y.Year)
-            .ToList();
-
         // Discovery timeline over the most recent 24 months of history.
         var discoveryTimeline = new List<InsightsDiscoveryMonth>();
         if (allTrackStats.Count > 0)
@@ -683,7 +669,6 @@ public sealed class ListeningInsightsService : IListeningInsightsService
             rediscovered,
             forgotten,
             comfort,
-            yearCoverage,
             discoveryTimeline);
     }
 

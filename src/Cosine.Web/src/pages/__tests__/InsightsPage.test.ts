@@ -29,7 +29,7 @@ function emptyInsights(overrides: Partial<ListeningInsights> = {}): ListeningIns
     exploration: {
       libraryTracks: 100, exploredTracks: 25, exploredPercent: 25,
       newTracksInPeriod: 0, newArtistsInPeriod: 0,
-      rediscovered: [], forgottenFavorites: [], comfortTracks: [], yearCoverage: [], timeline: [],
+      rediscovered: [], forgottenFavorites: [], comfortTracks: [], timeline: [],
     },
     audio: {
       available: false, playedTracks: 0, analyzedPlayedTracks: 0, coveragePercent: 0,

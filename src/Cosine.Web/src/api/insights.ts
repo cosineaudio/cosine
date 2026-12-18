@@ -118,12 +118,6 @@ export interface InsightsForgottenFavorite {
   daysSinceLastPlay?: number | null;
 }
 
-export interface InsightsYearCoverage {
-  year: number;
-  total: number;
-  heard: number;
-}
-
 export interface InsightsDiscoveryMonth {
   period: string;
   newTracks: number;
@@ -139,7 +133,6 @@ export interface InsightsExploration {
   rediscovered: InsightsRediscoveredTrack[];
   forgottenFavorites: InsightsForgottenFavorite[];
   comfortTracks: InsightsTopEntry[];
-  yearCoverage: InsightsYearCoverage[];
   timeline: InsightsDiscoveryMonth[];
 }
 
