@@ -116,6 +116,8 @@ function getHint(key: string): string | null {
       'Automatically ends a listening party after this many minutes without activity. Defaults to 120 minutes (2 hours).',
     'releaseradar.window_days':
       'How many days of newly added releases to include when rebuilding the Release Radar playlist.',
+    'playhistory.retention_days':
+      'How long play history is kept. Listening Insights uses this history for yearly and all-time views; 3650 days keeps about 10 years. Older plays are deleted weekly.',
     'musicbrainz.enrich_track_artists':
       'Featured artists are usually missing from file tags - taggers built around one artist per album write the album artist into every track. Turning this on looks the credits up by release ID. Off by default: it tells MusicBrainz what is in your library.',
     'musicbrainz.base_url':

@@ -481,6 +481,10 @@ namespace Cosine.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("PlayedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Source")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<Guid>("TrackId")
                         .HasColumnType("uuid");
 

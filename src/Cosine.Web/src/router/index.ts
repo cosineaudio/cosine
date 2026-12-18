@@ -35,6 +35,7 @@ const router = createRouter({
         { path: 'playlists', name: 'playlists', component: () => import('../pages/PlaylistsPage.vue') },
         { path: 'playlist/:id', name: 'playlist', component: () => import('../pages/PlaylistDetailPage.vue'), props: true },
         { path: 'insights', name: 'insights', component: () => import('../pages/InsightsPage.vue') },
+        { path: 'insights/wrapped', name: 'wrapped', component: () => import('../pages/InsightsWrappedPage.vue') },
         { path: 'history', name: 'history', component: () => import('../pages/HistoryPage.vue') },
         { path: 'profile', name: 'profile', component: () => import('../pages/ProfilePage.vue') },
         { path: 'radio', name: 'radio', component: () => import('../pages/RadioPage.vue') },

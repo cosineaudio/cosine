@@ -25,8 +25,13 @@ function starCalls(opts: { id?: string; albumId?: string; artistId?: string }): 
  * Report a play. `submission` keeps its Subsonic-era meaning: true is the deliberate
  * "this counts as a listen" signal, false only refreshes now-playing.
  */
-export async function scrobble(id: string, submission = true): Promise<void> {
-  await client.post('api/plays', { trackId: id, countPlay: submission });
+export async function scrobble(id: string, submission = true, positionMs?: number): Promise<void> {
+  await client.post('api/plays', {
+    trackId: id,
+    countPlay: submission,
+    positionMs,
+    source: 'web',
+  });
 }
 
 export async function setRating(id: string, rating: number): Promise<void> {
