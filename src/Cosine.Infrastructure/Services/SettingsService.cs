@@ -19,7 +19,9 @@ public class SettingsService : ISettingsService
     {
         ["scan.enabled"] = "false",
         ["scan.schedule"] = "0 0 3 * * ?",
-        ["playhistory.retention_days"] = "90",
+        // 10 years by default: short retention silently erases yearly/all-time listening insights.
+        // Operators can still shorten it in Admin -> Settings.
+        ["playhistory.retention_days"] = "3650",
         // Seeded empty so an unset value falls through to TranscodingOptions.MaxCacheBytes
         // (the Transcoding__MaxCacheBytes env var); any number here overrides it.
         ["transcoding.cache_max_bytes"] = "",

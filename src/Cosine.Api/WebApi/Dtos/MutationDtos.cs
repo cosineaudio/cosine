@@ -11,7 +11,8 @@ public sealed record PlayReportRequest(
     Guid TrackId,
     int? PositionMs = null,
     string? State = null,
-    bool CountPlay = false);
+    bool CountPlay = false,
+    string? Source = null);
 
 /// <summary>0 clears the rating; 1–5 set it.</summary>
 public sealed record SetRatingRequest(int Rating);

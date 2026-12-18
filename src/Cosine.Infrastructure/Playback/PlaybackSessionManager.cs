@@ -932,7 +932,7 @@ public sealed class PlaybackSessionManager : IPlaybackSessionManager, IAsyncDisp
         {
             await using var scope = _scopes.CreateAsyncScope();
             var history = scope.ServiceProvider.GetRequiredService<IPlayHistoryService>();
-            await history.RecordPlayAsync(session.OwnerUserId, trackId, ct);
+            await history.RecordPlayAsync(session.OwnerUserId, trackId, "remote", ct);
 
             var nowPlaying = scope.ServiceProvider.GetRequiredService<INowPlayingService>();
             await nowPlaying.ReportAsync(

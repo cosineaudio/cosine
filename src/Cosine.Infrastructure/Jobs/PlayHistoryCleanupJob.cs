@@ -15,7 +15,7 @@ public class PlayHistoryCleanupJob : IJob
     /// </summary>
     public const string RetentionSettingKey = "playhistory.retention_days";
 
-    public const int DefaultRetentionDays = 90;
+    public const int DefaultRetentionDays = 3650;
 
     private readonly IPlayHistoryService _playHistory;
     private readonly ISettingsService _settingsService;

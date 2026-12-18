@@ -490,7 +490,7 @@ export const usePlayerStore = defineStore('player', () => {
     if (position < Math.min(total * SCROBBLE_FRACTION, SCROBBLE_SECONDS)) return;
 
     scrobbledTrackId = track.id;
-    scrobbleTrack(track.id).catch(() => { /* non-fatal */ });
+    scrobbleTrack(track.id, true, Math.round(Math.min(position, total) * 1000)).catch(() => { /* non-fatal */ });
   }
 
   // Synchronous so the submission is decided on the timeupdate that crossed the threshold.

@@ -2,29 +2,61 @@ using Cosine.Core.Entities;
 using Cosine.Infrastructure.Data;
 using Cosine.Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace Cosine.Infrastructure.Services;
 
 public class PlayHistoryService : IPlayHistoryService
 {
     private readonly Data.CosineDbContext _db;
+    private readonly IDistributedCache? _cache;
 
-    public PlayHistoryService(Data.CosineDbContext db)
+    public PlayHistoryService(Data.CosineDbContext db, IDistributedCache? cache = null)
     {
         _db = db;
+        _cache = cache;
     }
 
-    public async Task RecordPlayAsync(Guid userId, Guid trackId, CancellationToken ct = default)
+    public Task RecordPlayAsync(Guid userId, Guid trackId, CancellationToken ct = default)
+        => RecordPlayAsync(userId, trackId, source: null, ct);
+
+    public async Task RecordPlayAsync(
+        Guid userId, Guid trackId, string? source, CancellationToken ct = default)
     {
         var entry = new PlayHistory
         {
             UserId = userId,
             TrackId = trackId,
-            PlayedAt = DateTimeOffset.UtcNow
+            PlayedAt = DateTimeOffset.UtcNow,
+            Source = string.IsNullOrWhiteSpace(source)
+                ? null
+                : source.Trim().ToLowerInvariant()[..Math.Min(source.Trim().Length, 32)]
         };
 
         _db.PlayHistory.Add(entry);
         await _db.SaveChangesAsync(ct);
+        await BumpInsightsVersionAsync(userId, ct);
+    }
+
+    private async Task BumpInsightsVersionAsync(Guid userId, CancellationToken ct)
+    {
+        if (_cache is null) return;
+        try
+        {
+            await _cache.SetStringAsync(
+                ListeningInsightsService.VersionKey(userId),
+                Guid.NewGuid().ToString("N"),
+                new DistributedCacheEntryOptions(),
+                ct);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // Losing a cache invalidation must never fail the play report itself.
+        }
     }
 
     public async Task<IReadOnlyList<Track>> GetRecentPlaysAsync(Guid userId, int limit = 50, CancellationToken ct = default)

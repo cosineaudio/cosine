@@ -24,7 +24,7 @@ public class PlaysController(
         var userId = CurrentUserId;
 
         if (request.CountPlay)
-            await playHistory.RecordPlayAsync(userId, request.TrackId, ct);
+            await playHistory.RecordPlayAsync(userId, request.TrackId, request.Source ?? "web", ct);
 
         await nowPlaying.ReportAsync(
             userId, CurrentUsername, request.TrackId, request.PositionMs,

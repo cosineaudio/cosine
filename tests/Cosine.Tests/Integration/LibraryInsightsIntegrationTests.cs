@@ -1,4 +1,5 @@
 using Cosine.Core.Entities;
+using Cosine.Core.Interfaces;
 using Cosine.Core.Options;
 using Cosine.Infrastructure.Services;
 using Microsoft.Extensions.Options;
@@ -78,21 +79,20 @@ public class LibraryInsightsIntegrationTests : IClassFixture<IntegrationTestFixt
             new PlayHistory { UserId = user.Id, TrackId = track.Id, PlayedAt = start.AddMonths(1) },
             new PlayHistory { UserId = other.Id, TrackId = unheard.Id, PlayedAt = start });
         await db.SaveChangesAsync();
-        var stats = new StatsService(db, null!, null!, null);
-        var service = new ListeningInsightsService(db, stats);
-        var result = await service.GetAsync(user.Id, 2026, 10);
-        Assert.Equal(2, result.Recap.TotalPlays);
-        Assert.Equal(6, result.Recap.EstimatedMinutes);
-        Assert.Equal(1, result.PreviousMonthPlays);
-        Assert.Equal(1, result.ExploredTracks);
-        Assert.Equal(1, result.Recap.UniqueTracks);
-        Assert.Equal(2, Assert.Single(result.Recap.TopGenres).PlayCount);
-        Assert.Equal(1, Assert.Single(result.PreviousMonthGenres).PlayCount);
-        Assert.All(result.Recap.PlaysOverTime, b => Assert.InRange(b.Date, start, start.AddMonths(1).AddTicks(-1)));
-        Assert.Equal(track.Id, Assert.Single(result.Recap.TopTracks).Id);
-        var empty = await service.GetAsync(Guid.NewGuid(), 2026, 10);
-        Assert.Equal(0, empty.Recap.TotalPlays);
-        Assert.Equal(0, empty.ExploredTracks);
-        Assert.Empty(empty.Recap.TopGenres);
+        var service = new ListeningInsightsService(db);
+        var result = await service.GetAsync(user.Id, new InsightsQuery(InsightsRange.Month, 2026, 10));
+        Assert.Equal(2, result.Summary.TotalPlays);
+        Assert.Equal(6, result.Summary.TotalMinutes);
+        Assert.Equal(1, result.Summary.PreviousPlays);
+        Assert.Equal(1, result.Exploration.ExploredTracks);
+        Assert.Equal(1, result.Summary.UniqueTracks);
+        Assert.Equal(2, Assert.Single(result.Genres.Top).PlayCount);
+        Assert.Equal(1, result.Genres.Trend.Single(g => g.Name == result.Genres.Top[0].Name).Previous);
+        Assert.Equal(2, result.Activity.Daily.Where(d => d.Plays > 0).Sum(d => d.Plays));
+        Assert.Equal(track.Id, Assert.Single(result.Top.Tracks).Id);
+        var empty = await service.GetAsync(Guid.NewGuid(), new InsightsQuery(InsightsRange.Month, 2026, 10));
+        Assert.Equal(0, empty.Summary.TotalPlays);
+        Assert.Equal(0, empty.Exploration.ExploredTracks);
+        Assert.Empty(empty.Genres.Top);
     }
 }

@@ -160,6 +160,7 @@ public class PlayHistoryConfiguration : IEntityTypeConfiguration<PlayHistory>
         builder.HasKey(ph => ph.Id);
         builder.HasIndex(ph => new { ph.UserId, ph.PlayedAt }).IsDescending(false, true);
         builder.HasIndex(ph => ph.TrackId);
+        builder.Property(ph => ph.Source).HasMaxLength(32);
         builder.HasOne(ph => ph.User).WithMany(u => u.PlayHistory).HasForeignKey(ph => ph.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(ph => ph.Track).WithMany(t => t.PlayHistory).HasForeignKey(ph => ph.TrackId).OnDelete(DeleteBehavior.Cascade);
     }

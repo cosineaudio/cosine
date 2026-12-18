@@ -154,7 +154,7 @@ public class MediaAnnotationController : Media_AnnotationControllerBase
         // that increments a play count. submission=false is a now-playing notification.
         if (submission == true)
         {
-            await _playHistoryService.RecordPlayAsync(userId, guid, cancellationToken);
+            await _playHistoryService.RecordPlayAsync(userId, guid, "subsonic", cancellationToken);
         }
 
         await _nowPlaying.ReportAsync(userId, CurrentUsername(), guid, ct: cancellationToken);
