@@ -208,7 +208,6 @@ const repeatActive = computed(() => player.repeatMode !== 'off');
             <Repeat1 v-if="player.repeatMode === 'one'" :size="17" :stroke-width="2" />
             <Repeat v-else :size="17" :stroke-width="2" />
           </button>
-          <AutoPlayControl />
         </div>
         <div class="flex w-full items-center gap-2">
           <span class="w-10 text-right font-mono text-[11px] tabular-nums text-muted">{{ formatDuration(player.currentTime) }}</span>
@@ -225,6 +224,7 @@ const repeatActive = computed(() => player.repeatMode !== 'off');
 
       <!-- right: volume + actions -->
       <div class="flex flex-1 items-center justify-end gap-1">
+        <AutoPlayControl />
         <div class="group/vol flex items-center gap-2">
           <button
             type="button"
