@@ -95,7 +95,7 @@ public class ScanService : IScanService
             .Build();
 
         var scheduler = await _schedulerFactory.GetScheduler(ct);
-        await scheduler.ScheduleJob(job, trigger, ct);
+        await scheduler.ScheduleJob(job, trigger, new ScheduleJobOptions(), ct);
 
         return scanLog.Id;
     }

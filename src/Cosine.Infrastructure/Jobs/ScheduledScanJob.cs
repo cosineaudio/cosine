@@ -22,7 +22,7 @@ public class ScheduledScanJob : IJob
         _logger = logger;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         var sw = Stopwatch.StartNew();
         _logger.LogInformation(
@@ -32,7 +32,7 @@ public class ScheduledScanJob : IJob
 
         try
         {
-            var enabled = await _settingsService.GetAsync("scan.enabled", context.CancellationToken);
+            var enabled = await _settingsService.GetAsync("scan.enabled", cancellationToken);
             if (enabled != "true")
             {
                 _logger.LogInformation(
@@ -42,7 +42,7 @@ public class ScheduledScanJob : IJob
             }
 
             // StartScanAsync owns the concurrency guard and stale-scan recovery.
-            var scanLogId = await _scanService.StartScanAsync(context.CancellationToken);
+            var scanLogId = await _scanService.StartScanAsync(cancellationToken);
 
             _logger.LogInformation(
                 "Scheduled scan queued: ScanLogId={ScanLogId}, ElapsedMs={ElapsedMs}",

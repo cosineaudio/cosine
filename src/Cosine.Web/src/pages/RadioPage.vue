@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { toast } from 'vue-sonner';
-import { Radio, Plus, Play, Trash2, ExternalLink, X } from 'lucide-vue-next';
+import { Radio, Plus, Play, Trash2, ExternalLink, X } from '@lucide/vue';
 import {
   getInternetRadioStations,
   createInternetRadioStation,

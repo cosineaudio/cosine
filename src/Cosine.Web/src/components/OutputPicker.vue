@@ -4,7 +4,7 @@ import {
   DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal,
   DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
 } from 'reka-ui';
-import { Cast, Check, Laptop, Speaker } from 'lucide-vue-next';
+import { Cast, Check, Laptop, Speaker } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import { usePlaybackStore } from '@/stores/playback';
 import { useAuthStore } from '@/stores/auth';

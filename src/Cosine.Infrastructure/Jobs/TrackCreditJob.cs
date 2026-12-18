@@ -24,11 +24,11 @@ public class TrackCreditJob : IJob
         _logger = logger;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         try
         {
-            await _credits.EnrichMissingCreditsAsync(context.CancellationToken);
+            await _credits.EnrichMissingCreditsAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -45,11 +45,11 @@ public class TrackCreditJob : IJob
     {
         var jobKey = new JobKey(JobKey, JobGroup);
 
-        var executing = await scheduler.GetCurrentlyExecutingJobs(ct);
-        if (executing.Any(j => j.JobDetail.Key.Equals(jobKey)))
+        var executing = await scheduler.QueryFireInstances(new FireInstanceQuery { Job = jobKey }, ct);
+        if (executing.Items.Any(f => jobKey.Equals(f.JobKey)))
             return;
 
-        if (await scheduler.CheckExists(jobKey, ct))
+        if (await scheduler.Exists(jobKey, ct))
             await scheduler.DeleteJob(jobKey, ct);
 
         var job = JobBuilder.Create<TrackCreditJob>()
@@ -61,6 +61,6 @@ public class TrackCreditJob : IJob
             .StartNow()
             .Build();
 
-        await scheduler.ScheduleJob(job, trigger, ct);
+        await scheduler.ScheduleJob(job, trigger, new ScheduleJobOptions(), ct);
     }
 }

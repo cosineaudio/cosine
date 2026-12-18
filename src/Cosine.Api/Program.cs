@@ -344,7 +344,7 @@ builder.Services.AddQuartz(q =>
     // TranscodeCachePruneJob - every 6 hours
     q.ScheduleJob<TranscodeCachePruneJob>(trigger => trigger
         .WithIdentity("transcode-cache-prune")
-        .WithSimpleSchedule(s => s.WithIntervalInHours(6).RepeatForever())
+        .WithSimpleSchedule(s => s.WithInterval(TimeSpan.FromHours(6)).RepeatForever())
         .StartAt(DateTimeOffset.UtcNow.AddMinutes(1)),
         job => job.WithIdentity("transcode-cache-prune-job"));
 
@@ -365,7 +365,7 @@ builder.Services.AddQuartz(q =>
     // StatSnapshotJob - hourly, persists interval metrics for dashboard trends
     q.ScheduleJob<StatSnapshotJob>(trigger => trigger
         .WithIdentity("stat-snapshot")
-        .WithSimpleSchedule(s => s.WithIntervalInHours(1).RepeatForever())
+        .WithSimpleSchedule(s => s.WithInterval(TimeSpan.FromHours(1)).RepeatForever())
         .StartAt(DateTimeOffset.UtcNow.AddMinutes(5)),
         job => job.WithIdentity("stat-snapshot-job"));
 
@@ -381,7 +381,7 @@ builder.Services.AddQuartz(q =>
     // so a daily sweep would make the configured value meaningless.
     q.ScheduleJob<ListenPartyCleanupJob>(trigger => trigger
         .WithIdentity("listen-party-cleanup")
-        .WithSimpleSchedule(s => s.WithIntervalInMinutes(5).RepeatForever())
+        .WithSimpleSchedule(s => s.WithInterval(TimeSpan.FromMinutes(5)).RepeatForever())
         .StartAt(DateTimeOffset.UtcNow.AddMinutes(2)),
         job => job.WithIdentity("listen-party-cleanup-job"));
 });
@@ -417,13 +417,13 @@ using (var scope = app.Services.CreateScope())
     // Apply the configured scan cron; the trigger registered with AddQuartz only
     // carries the built-in default.
     var scanCron = await settingsService.GetAsync("scan.schedule");
-    if (!string.IsNullOrWhiteSpace(scanCron) && CronExpression.IsValidExpression(scanCron))
+    if (!string.IsNullOrWhiteSpace(scanCron) && CronExpression.TryParse(scanCron, out _))
     {
         var schedulerFactory = scope.ServiceProvider.GetRequiredService<ISchedulerFactory>();
         var scheduler = await schedulerFactory.GetScheduler();
         var scanTrigger = TriggerBuilder.Create()
             .WithIdentity("scheduled-scan")
-            .WithCronSchedule(scanCron)
+            .WithCronSchedule(scanCron!)
             .ForJob("scheduled-scan-job")
             .Build();
         if (await scheduler.RescheduleJob(new TriggerKey("scheduled-scan"), scanTrigger) is null)

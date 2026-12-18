@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useVirtualizer } from '@tanstack/vue-virtual';
-import { X, Infinity as InfinityIcon, ListMusic } from 'lucide-vue-next';
+import { X, Infinity as InfinityIcon, ListMusic } from '@lucide/vue';
 import { usePlaybackStore } from '@/stores/playback';
 import { useUiStore } from '@/stores/ui';
 import QueueRow from '@/components/QueueRow.vue';

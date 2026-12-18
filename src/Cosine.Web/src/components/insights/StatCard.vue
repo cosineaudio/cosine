@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-vue-next';
+import { ArrowDownRight, ArrowUpRight, Minus } from '@lucide/vue';
 import Sparkline from '@/components/Sparkline.vue';
 
 const props = withDefaults(defineProps<{

@@ -2,7 +2,7 @@
 import { ref, computed, watch, onMounted, useTemplateRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useIntersectionObserver } from '@vueuse/core';
-import { Disc3 } from 'lucide-vue-next';
+import { Disc3 } from '@lucide/vue';
 import { getAlbumList2, type AlbumListType } from '@/api/lists';
 import { getGenres } from '@/api/browsing';
 import { useFavoritesStore } from '@/stores/favorites';

@@ -1,5 +1,4 @@
 using Quartz;
-using Quartz.Listener;
 
 namespace Cosine.Infrastructure.Telemetry;
 
@@ -9,7 +8,7 @@ namespace Cosine.Infrastructure.Telemetry;
 /// monitoring without each job instrumenting itself. Note ScanJob catches its own errors and
 /// reports them through the ScanLog, so its failures surface via cosine.scan.runs, not here.
 /// </summary>
-public sealed class MetricsJobListener : JobListenerSupport
+public sealed class MetricsJobListener : IJobListener
 {
     private readonly CosineMetrics _metrics;
 
@@ -18,16 +17,16 @@ public sealed class MetricsJobListener : JobListenerSupport
         _metrics = metrics;
     }
 
-    public override string Name => "cosine-metrics";
+    public string Name => "cosine-metrics";
 
-    public override Task JobWasExecuted(
+    public ValueTask JobWasExecuted(
         IJobExecutionContext context, JobExecutionException? jobException,
         CancellationToken cancellationToken = default)
     {
         _metrics.RecordJobRun(
-            context.JobDetail.JobType.Name,
+            context.JobDetail.JobType.Type.Name,
             succeeded: jobException is null,
             context.JobRunTime);
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 }

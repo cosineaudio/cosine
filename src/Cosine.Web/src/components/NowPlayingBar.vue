@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import {
   Shuffle, SkipBack, SkipForward, Repeat, Repeat1,
   Volume2, Volume1, VolumeX, ListMusic, Maximize2, Check, MoreHorizontal, Play, Pause,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import { usePlaybackStore } from '@/stores/playback';
 import { useUiStore } from '@/stores/ui';
 import { useFavoritesStore } from '@/stores/favorites';

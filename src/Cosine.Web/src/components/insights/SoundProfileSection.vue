@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { AudioLines } from 'lucide-vue-next';
+import { AudioLines } from '@lucide/vue';
 import type { InsightsAudio } from '@/api/insights';
 import InsightCard from '@/components/insights/InsightCard.vue';
 import StatCard from '@/components/insights/StatCard.vue';

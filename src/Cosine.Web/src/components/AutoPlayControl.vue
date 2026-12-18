@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { toast } from 'vue-sonner';
-import { Infinity as InfinityIcon, Minus, Plus } from 'lucide-vue-next';
+import { Infinity as InfinityIcon, Minus, Plus } from '@lucide/vue';
 import { usePlaybackStore } from '@/stores/playback';
 
 /**

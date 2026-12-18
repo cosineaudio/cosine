@@ -102,7 +102,7 @@ public class AdminController : ControllerBase
         if (!_settings.Defaults.ContainsKey(key))
             return BadRequest(new { error = $"Unknown setting '{key}'" });
 
-        if (key == "scan.schedule" && !CronExpression.IsValidExpression(request.Value))
+        if (key == "scan.schedule" && !CronExpression.TryParse(request.Value, out _))
             return BadRequest(new { error = "Invalid cron expression" });
 
         await _settings.SetAsync(key, request.Value, ct);

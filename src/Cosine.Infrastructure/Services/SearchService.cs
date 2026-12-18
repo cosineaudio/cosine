@@ -262,7 +262,7 @@ public class SearchService : ISearchService
 
         // {batch} binds as uuid[] via Npgsql, so `= ANY(...)` works.
         var batch = ids as Guid[] ?? ids.ToArray();
-        await _db.Database.ExecuteSqlInterpolatedAsync($"""
+        await _db.Database.ExecuteSqlAsync($"""
             UPDATE "SearchIndex" si
             SET "LyricsVector" = sub.vec
             FROM (

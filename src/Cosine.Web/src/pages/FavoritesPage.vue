@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { Heart, Play, Shuffle } from 'lucide-vue-next';
+import { Heart, Play, Shuffle } from '@lucide/vue';
 import { getStarred2, type Starred } from '@/api/lists';
 import { useFavoritesStore } from '@/stores/favorites';
 import { usePlayback } from '@/composables/usePlayback';

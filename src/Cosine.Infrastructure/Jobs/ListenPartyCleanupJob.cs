@@ -34,15 +34,15 @@ public class ListenPartyCleanupJob : IJob
         _logger = logger;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         try
         {
-            var configured = await _settings.GetAsync(TimeoutSettingKey, context.CancellationToken);
+            var configured = await _settings.GetAsync(TimeoutSettingKey, cancellationToken);
             var timeoutMinutes = int.TryParse(configured, out var m) && m > 0 ? m : DefaultTimeoutMinutes;
 
             var ended = await _parties.EndExpiredAsync(
-                TimeSpan.FromMinutes(timeoutMinutes), context.CancellationToken);
+                TimeSpan.FromMinutes(timeoutMinutes), cancellationToken);
 
             if (ended.Count > 0)
                 _logger.LogInformation(

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { LogOut, User as UserIcon } from 'lucide-vue-next';
+import { LogOut, User as UserIcon } from '@lucide/vue';
 import { useAuthStore } from '@/stores/auth';
 import ContextMenu, { type MenuItem } from '@/components/ui/ContextMenu.vue';
 

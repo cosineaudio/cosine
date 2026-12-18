@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
-import { Tags, Play, Shuffle } from 'lucide-vue-next';
+import { Tags, Play, Shuffle } from '@lucide/vue';
 import { getSongsByGenre, getAlbumList2 } from '@/api/lists';
 import { getGenres } from '@/api/browsing';
 import { usePlayback } from '@/composables/usePlayback';

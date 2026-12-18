@@ -18,8 +18,7 @@ namespace Cosine.Tests.Integration;
 /// </summary>
 public sealed class AudioSimilarityIntegrationTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("pgvector/pgvector:pg17")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("pgvector/pgvector:pg17")
         .WithDatabase("cosine_audiosim_test")
         .WithUsername("cosine")
         .WithPassword("cosine_test")

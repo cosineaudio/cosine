@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Play, Pause } from 'lucide-vue-next';
+import { Play, Pause } from '@lucide/vue';
 import Spinner from '@/components/ui/Spinner.vue';
 
 const props = withDefaults(

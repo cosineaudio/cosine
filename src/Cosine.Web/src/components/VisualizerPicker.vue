@@ -3,7 +3,7 @@ import {
   DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent,
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator,
 } from 'reka-ui';
-import { AudioLines } from 'lucide-vue-next';
+import { AudioLines } from '@lucide/vue';
 import { visualizers } from '@/visualizers/registry';
 
 const selection = defineModel<string>({ required: true });

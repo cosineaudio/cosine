@@ -1,11 +1,9 @@
-using System.Collections.Specialized;
 using Cosine.Api.Controllers;
 using Cosine.Infrastructure.Jobs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Quartz;
-using Quartz.Impl;
 
 namespace Cosine.Tests.Unit;
 
@@ -20,12 +18,11 @@ public class ReindexJobTests
     // observable without the job actually running.
     private static async Task<IScheduler> CreateSchedulerAsync()
     {
-        var factory = new StdSchedulerFactory(new NameValueCollection
-        {
-            ["quartz.scheduler.instanceName"] = $"test-{Guid.NewGuid():N}",
-            ["quartz.threadPool.threadCount"] = "1",
-            ["quartz.jobStore.type"] = "Quartz.Simpl.RAMJobStore, Quartz",
-        });
+        var factory = QuartzSchedulerBuilder.Create(q => q
+            .ConfigureScheduler(o => o.InstanceName = $"test-{Guid.NewGuid():N}")
+            .UseDefaultThreadPool(1)
+            .UseInMemoryStore())
+            .Build();
         return await factory.GetScheduler();
     }
 
@@ -44,7 +41,7 @@ public class ReindexJobTests
         var result = await controller.RebuildSearchIndex(new StubSchedulerFactory(scheduler), default);
 
         Assert.IsType<AcceptedResult>(result);
-        Assert.True(await scheduler.CheckExists(new JobKey(ReindexJob.JobKey, ReindexJob.JobGroup)));
+        Assert.True(await scheduler.Exists(new JobKey(ReindexJob.JobKey, ReindexJob.JobGroup)));
     }
 
     [Fact]
@@ -57,18 +54,19 @@ public class ReindexJobTests
         await CreateController().RebuildSearchIndex(factory, default);
 
         // Two impatient clicks used to mean two concurrent full rebuilds racing on the same rows.
-        var keys = await scheduler.GetJobKeys(Quartz.Impl.Matchers.GroupMatcher<JobKey>.AnyGroup());
-        Assert.Single(keys);
+        var jobs = await scheduler.QueryJobs(new JobQuery(), default);
+        Assert.Single(jobs.Items);
     }
 
     private sealed class StubSchedulerFactory(IScheduler scheduler) : ISchedulerFactory
     {
-        public Task<IReadOnlyList<IScheduler>> GetAllSchedulers(CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<IScheduler>>([scheduler]);
+        public ValueTask<List<IScheduler>> GetAllSchedulers(CancellationToken ct = default)
+            => ValueTask.FromResult(new List<IScheduler> { scheduler });
 
-        public Task<IScheduler> GetScheduler(CancellationToken ct = default) => Task.FromResult(scheduler);
+        public ValueTask<IScheduler> GetScheduler(CancellationToken ct = default)
+            => ValueTask.FromResult(scheduler);
 
-        public Task<IScheduler?> GetScheduler(string schedName, CancellationToken ct = default)
-            => Task.FromResult<IScheduler?>(scheduler);
+        public ValueTask<IScheduler?> LookupScheduler(string schedName, CancellationToken ct = default)
+            => ValueTask.FromResult<IScheduler?>(scheduler);
     }
 }

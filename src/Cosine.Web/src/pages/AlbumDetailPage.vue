@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { Play, Shuffle, Radio, ListPlus, ListEnd, User, Heart, MoreHorizontal } from 'lucide-vue-next';
+import { Play, Shuffle, Radio, ListPlus, ListEnd, User, Heart, MoreHorizontal } from '@lucide/vue';
 import { getAlbum } from '@/api/browsing';
 import { useFavoritesStore } from '@/stores/favorites';
 import { usePlayback } from '@/composables/usePlayback';

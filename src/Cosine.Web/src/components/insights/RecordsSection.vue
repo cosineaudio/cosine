@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import {
   CalendarDays, ClockArrowUp, Flag, Hourglass, Mic2, PlayCircle,
   Repeat, Shuffle, Sparkles, Timer,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import type { InsightsRecords } from '@/api/insights';
 import { formatDate, formatDurationMs, formatLongDate, formatMinutes, formatMonthDay, formatNumber, formatTimeOfDay } from '@/lib/insights';
 

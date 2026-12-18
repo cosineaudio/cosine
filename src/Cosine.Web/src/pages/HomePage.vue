@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, type Ref } from 'vue';
-import { Radio } from 'lucide-vue-next';
+import { Radio } from '@lucide/vue';
 import { getAlbumList2, getStarred2 } from '@/api/lists';
 import { getMixArtists } from '@/api/library';
 import { getPlaylists, getPlaylist, isSystemPlaylist } from '@/api/playlists';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Play, MoreHorizontal } from 'lucide-vue-next';
+import { Play, MoreHorizontal } from '@lucide/vue';
 import CoverArt from '@/components/CoverArt.vue';
 import ArtistCredit from '@/components/ArtistCredit.vue';
 import FavoriteButton from '@/components/ui/FavoriteButton.vue';

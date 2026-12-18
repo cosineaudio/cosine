@@ -29,8 +29,7 @@ public sealed class ScanJobIntegrationTests : IAsyncLifetime
     private const string AlbumMbid = "22222222-2222-2222-2222-222222222222";
     private const string ArtistMbid = "33333333-3333-3333-3333-333333333333";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("pgvector/pgvector:pg17")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("pgvector/pgvector:pg17")
         .WithDatabase("cosine_scan_test")
         .WithUsername("cosine")
         .WithPassword("cosine_test")

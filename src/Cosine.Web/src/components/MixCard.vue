@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { Radio, User } from 'lucide-vue-next';
+import { Radio, User } from '@lucide/vue';
 import CoverArt from '@/components/CoverArt.vue';
 import PlayButton from '@/components/ui/PlayButton.vue';
 import ContextMenu, { type MenuItem } from '@/components/ui/ContextMenu.vue';

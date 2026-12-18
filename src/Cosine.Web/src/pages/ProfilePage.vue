@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { toast } from 'vue-sonner';
-import { Copy, Check, Eye, EyeOff, KeyRound, Cable } from 'lucide-vue-next';
+import { Copy, Check, Eye, EyeOff, KeyRound, Cable } from '@lucide/vue';
 import { authApi, type Profile, type AuthConfiguration } from '@/api/auth';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';

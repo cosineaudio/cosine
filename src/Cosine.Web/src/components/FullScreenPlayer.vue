@@ -5,7 +5,7 @@ import {
   ChevronDown, Shuffle, SkipBack, SkipForward, Repeat, Repeat1,
   ListMusic, Mic2, Volume2, Volume1, VolumeX,
   PanelRightClose, PanelRightOpen, MoreHorizontal,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import { usePlaybackStore } from '@/stores/playback';
 import { useUiStore } from '@/stores/ui';
 import { useFavoritesStore } from '@/stores/favorites';

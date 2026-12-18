@@ -2,7 +2,7 @@
 import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { ListMusic, Plus, Play, ListEnd, Trash2, Radio, MoreHorizontal } from 'lucide-vue-next';
+import { ListMusic, Plus, Play, ListEnd, Trash2, Radio, MoreHorizontal } from '@lucide/vue';
 import { usePlaylistsStore } from '@/stores/playlists';
 import { useUiStore } from '@/stores/ui';
 import { usePlayback } from '@/composables/usePlayback';

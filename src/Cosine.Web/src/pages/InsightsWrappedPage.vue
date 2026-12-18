@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Sparkles } from 'lucide-vue-next';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Sparkles } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import { getInsights, type ListeningInsights } from '@/api/insights';
 import CoverArt from '@/components/CoverArt.vue';

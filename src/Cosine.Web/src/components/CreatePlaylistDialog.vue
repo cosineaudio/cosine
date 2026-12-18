@@ -3,7 +3,7 @@ import { ref, watch, nextTick } from 'vue';
 import {
   DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose,
 } from 'reka-ui';
-import { X } from 'lucide-vue-next';
+import { X } from '@lucide/vue';
 import { useUiStore } from '@/stores/ui';
 import { usePlaylistsStore } from '@/stores/playlists';
 import Spinner from '@/components/ui/Spinner.vue';

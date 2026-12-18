@@ -2,7 +2,7 @@
 import {
   DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogClose,
 } from 'reka-ui';
-import { X } from 'lucide-vue-next';
+import { X } from '@lucide/vue';
 import { useUiStore } from '@/stores/ui';
 import { SHORTCUTS } from '@/composables/useKeyboardShortcuts';
 

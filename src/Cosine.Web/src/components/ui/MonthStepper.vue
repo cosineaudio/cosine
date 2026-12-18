@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui';
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from '@lucide/vue';
 
 const month = defineModel<string>({ required: true });
 const props = withDefaults(defineProps<{ min?: string; max: string }>(), { min: '1970-01' });

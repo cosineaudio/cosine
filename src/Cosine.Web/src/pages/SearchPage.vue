@@ -3,7 +3,7 @@ import { computed, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { refDebounced } from '@vueuse/core';
-import { Search as SearchIcon, Clock, Play } from 'lucide-vue-next';
+import { Search as SearchIcon, Clock, Play } from '@lucide/vue';
 import { useFavoritesStore } from '@/stores/favorites';
 import { useSearchStore } from '@/stores/search';
 import { usePlayback } from '@/composables/usePlayback';

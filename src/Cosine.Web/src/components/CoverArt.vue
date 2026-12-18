@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Disc3 } from 'lucide-vue-next';
+import { Disc3 } from '@lucide/vue';
 import { coverArtUrl } from '@/api/browsing';
 
 const props = withDefaults(

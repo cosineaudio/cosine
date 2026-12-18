@@ -24,12 +24,12 @@ public class ReindexJob : IJob
         _logger = logger;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         try
         {
             _logger.LogInformation("Search reindex: starting");
-            await _search.RebuildSearchIndexAsync(ct: context.CancellationToken);
+            await _search.RebuildSearchIndexAsync(ct: cancellationToken);
             _logger.LogInformation("Search reindex: completed");
         }
         catch (OperationCanceledException)
@@ -47,11 +47,11 @@ public class ReindexJob : IJob
     {
         var jobKey = new JobKey(JobKey, JobGroup);
 
-        var executing = await scheduler.GetCurrentlyExecutingJobs(ct);
-        if (executing.Any(j => j.JobDetail.Key.Equals(jobKey)))
+        var executing = await scheduler.QueryFireInstances(new FireInstanceQuery { Job = jobKey }, ct);
+        if (executing.Items.Any(f => jobKey.Equals(f.JobKey)))
             return;
 
-        if (await scheduler.CheckExists(jobKey, ct))
+        if (await scheduler.Exists(jobKey, ct))
             await scheduler.DeleteJob(jobKey, ct);
 
         var job = JobBuilder.Create<ReindexJob>()
@@ -63,6 +63,6 @@ public class ReindexJob : IJob
             .StartNow()
             .Build();
 
-        await scheduler.ScheduleJob(job, trigger, ct);
+        await scheduler.ScheduleJob(job, trigger, new ScheduleJobOptions(), ct);
     }
 }
