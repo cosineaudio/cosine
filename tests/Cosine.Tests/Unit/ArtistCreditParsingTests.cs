@@ -104,6 +104,44 @@ public class ArtistCreditParsingTests
     public void EmptyArtist_YieldsNoCredits()
         => Assert.Empty(ArtistCreditParsing.Parse("   "));
 
+    // ---- multi-valued ARTIST tag (Lidarr writes one ARTIST comment per performer) ----------
+
+    /// <summary>
+    /// ATL joins a multi-valued ARTIST tag with ';', so Lidarr's "two ARTIST comments" for a
+    /// collaboration reach the scanner as "FirstArtist;SecondArtist". That is a credit split,
+    /// not one artist's name; before this the scanner minted the whole string as an artist.
+    /// </summary>
+    [Theory]
+    [InlineData("FirstArtist;SecondArtist")]
+    [InlineData("FirstArtist; SecondArtist")]
+    public void SemicolonJoinedArtistTag_SplitsTheCredit(string artist)
+    {
+        var credits = ArtistCreditParsing.Parse(artist);
+
+        Assert.Equal(["FirstArtist", "SecondArtist"], credits.Select(c => c.Name));
+        Assert.Equal(artist, ArtistCreditParsing.Render(credits));
+    }
+
+    [Fact]
+    public void SemicolonJoinedArtistTag_SplitsAroundFeaturingMarkersToo()
+    {
+        var credits = ArtistCreditParsing.Parse("FirstArtist;SecondArtist feat. ThirdArtist");
+
+        Assert.Equal(["FirstArtist", "SecondArtist", "ThirdArtist"], credits.Select(c => c.Name));
+        Assert.Equal([";", " feat. ", ""], credits.Select(c => c.JoinPhrase));
+        Assert.Equal("FirstArtist;SecondArtist feat. ThirdArtist", ArtistCreditParsing.Render(credits));
+    }
+
+    [Fact]
+    public void TrailingSemicolon_DoesNotLeaveAnEmptyCreditOrJoinPhrase()
+    {
+        var credits = ArtistCreditParsing.Parse("FirstArtist;");
+
+        var credit = Assert.Single(credits);
+        Assert.Equal("FirstArtist", credit.Name);
+        Assert.Equal("", credit.JoinPhrase);
+    }
+
     // ---- the ARTISTS tag ---------------------------------------------------------------
 
     [Fact]

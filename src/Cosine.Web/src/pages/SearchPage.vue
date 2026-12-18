@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { computed, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { storeToRefs } from 'pinia';
 import { refDebounced } from '@vueuse/core';
-import { Search as SearchIcon, X, Clock, Play } from 'lucide-vue-next';
-import { search3 } from '@/api/browsing';
+import { Search as SearchIcon, Clock, Play } from 'lucide-vue-next';
 import { useFavoritesStore } from '@/stores/favorites';
+import { useSearchStore } from '@/stores/search';
 import { usePlayback } from '@/composables/usePlayback';
 import CoverArt from '@/components/CoverArt.vue';
 import AlbumCard from '@/components/AlbumCard.vue';
@@ -15,23 +16,14 @@ import Skeleton from '@/components/ui/Skeleton.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
 import SkeletonTrackList from '@/components/ui/SkeletonTrackList.vue';
 import { useDeferredLoading } from '@/composables/useDeferredLoading';
-import type { SearchResults } from '@/api/types';
-
-const RECENT_KEY = 'cosine_recent_searches';
-const MAX_RECENT = 8;
 
 const route = useRoute();
 const router = useRouter();
 const favorites = useFavoritesStore();
-const { playTracks } = usePlayback();
-
-const query = ref((route.query.q as string) ?? '');
+const search = useSearchStore();
+const { query, results, loading, recent } = storeToRefs(search);
 const debounced = refDebounced(query, 250);
-const results = ref<SearchResults | null>(null);
-const loading = ref(false);
-const recent = ref<string[]>([]);
-
-let reqId = 0;
+const { playTracks } = usePlayback();
 
 const hasResults = computed(
   () => !!results.value && (results.value.artist.length || results.value.album.length || results.value.song.length),
@@ -60,97 +52,50 @@ const topResult = computed<
   return null;
 });
 
-function loadRecent() {
-  try {
-    recent.value = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
-  } catch { recent.value = []; }
-}
-
-function pushRecent(term: string) {
-  const t = term.trim();
-  if (!t) return;
-  recent.value = [t, ...recent.value.filter((r) => r.toLowerCase() !== t.toLowerCase())].slice(0, MAX_RECENT);
-  localStorage.setItem(RECENT_KEY, JSON.stringify(recent.value));
-}
-
-function clearRecent() {
-  recent.value = [];
-  localStorage.removeItem(RECENT_KEY);
-}
-
-async function run(term: string) {
-  const q = term.trim();
-  if (!q) {
-    results.value = null;
-    loading.value = false;
-    return;
-  }
-  const id = ++reqId;
-  loading.value = true;
-  try {
-    const data = await search3(q, { artistCount: 12, albumCount: 24, songCount: 40 });
-    if (id !== reqId) return; // stale response
-    results.value = data.searchResult3;
-    favorites.seed(data.searchResult3);
-  } catch {
-    if (id === reqId) results.value = { artist: [], album: [], song: [] };
-  } finally {
-    if (id === reqId) loading.value = false;
-  }
-}
-
 function openTop() {
   if (!topResult.value) return;
-  pushRecent(query.value);
+  search.pushRecent(query.value);
   router.push({ name: topResult.value.kind, params: { id: topResult.value.id } });
 }
 
 function useRecent(term: string) {
-  query.value = term;
+  search.query = term;
 }
 
+// The URL can change without remounting this page (browser back/forward), so keep
+// the shared field in step with route.query.q.
+watch(
+  () => route.query.q,
+  (q) => {
+    const next = typeof q === 'string' ? q : '';
+    if (next !== search.query && next.trim() !== search.query.trim()) search.query = next;
+  },
+);
+
 watch(debounced, (q) => {
-  run(q);
-  router.replace({ query: q ? { q } : {} });
-  if (q.trim()) pushRecent(q);
+  const term = q.trim();
+  void search.run(term);
+  router.replace({ query: term ? { q: term } : {} });
+  if (term) search.pushRecent(term);
 });
 
 onMounted(() => {
   favorites.ensureLoaded();
-  loadRecent();
-  if (query.value) run(query.value);
+  search.loadRecent();
+  const routeQ = typeof route.query.q === 'string' ? route.query.q : '';
+  if (routeQ && routeQ !== search.query) search.query = routeQ;
+  if (search.query.trim()) void search.run(search.query);
 });
 </script>
 
 <template>
   <div class="mx-auto max-w-screen-2xl px-6 pb-16 pt-8">
-    <!-- search field -->
-    <div class="relative mb-8">
-      <SearchIcon :size="20" :stroke-width="2" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-      <input
-        v-model="query"
-        type="search"
-        autofocus
-        placeholder="Search artists, albums, songs…"
-        class="w-full rounded-control border border-border bg-surface py-3.5 pl-12 pr-12 text-lg text-text placeholder:text-faint focus:border-transparent"
-      />
-      <button
-        v-if="query"
-        type="button"
-        class="absolute right-3 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-control text-muted hover:bg-surface-2 hover:text-text"
-        aria-label="Clear search"
-        @click="query = ''"
-      >
-        <X :size="18" :stroke-width="2" />
-      </button>
-    </div>
-
     <!-- recent searches (no query) -->
     <div v-if="!query.trim()">
       <div v-if="recent.length">
         <div class="mb-4 flex items-center justify-between">
           <h2 class="font-display text-title font-semibold tracking-tight text-text">Recent</h2>
-          <button type="button" class="text-xs font-medium uppercase tracking-widest text-faint hover:text-text" @click="clearRecent">
+          <button type="button" class="text-xs font-medium uppercase tracking-widest text-faint hover:text-text" @click="search.clearRecent()">
             Clear
           </button>
         </div>
@@ -169,7 +114,7 @@ onMounted(() => {
       <div v-else class="flex flex-col items-center py-24 text-center">
         <SearchIcon :size="40" :stroke-width="1.5" class="mb-4 text-faint" />
         <p class="font-display text-title text-text">Find your sound</p>
-        <p class="mt-1 text-sm text-muted">Search across every artist, album, and track.</p>
+        <p class="mt-1 text-sm text-muted">Search across every artist, album, track, and lyric.</p>
       </div>
     </div>
 

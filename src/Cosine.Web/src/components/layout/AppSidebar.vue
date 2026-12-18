@@ -8,6 +8,7 @@ import {
 import { useAuthStore } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
 import { usePlaylistsStore } from '@/stores/playlists';
+import UserMenu from '@/components/layout/UserMenu.vue';
 import { storeToRefs } from 'pinia';
 
 const auth = useAuthStore();
@@ -127,6 +128,9 @@ const pinned = computed(() => pinnedPlaylists.value.slice(0, 8));
         <SlidersHorizontal :size="19" :stroke-width="1.75" class="shrink-0" />
         <span v-if="!collapsed">Admin</span>
       </RouterLink>
+      <div class="mt-2 border-t border-border pt-2">
+        <UserMenu :collapsed="collapsed" />
+      </div>
     </div>
   </aside>
 </template>

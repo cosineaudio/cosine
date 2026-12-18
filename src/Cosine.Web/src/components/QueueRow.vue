@@ -82,9 +82,9 @@ defineOptions({ inheritAttrs: false });
   <div
     v-bind="$attrs"
     draggable="true"
-    class="group/qrow flex items-center gap-2 rounded-control px-2 py-1.5 transition-colors"
+    class="group/qrow flex items-center gap-3 rounded-control px-2 py-1.5 transition-colors"
     :class="[
-      isCurrent ? 'bg-surface-2/70' : 'hover:bg-surface-2',
+      isCurrent ? 'bg-surface-2/60' : 'hover:bg-surface-2',
       isDropTarget ? 'ring-1 ring-accent/60' : '',
       // One opacity class at a time: two of them on an element are resolved by their order in
       // the stylesheet rather than in the attribute, so the row would dim unpredictably.
@@ -96,7 +96,7 @@ defineOptions({ inheritAttrs: false });
     </span>
     <button
       type="button"
-      class="relative h-9 w-9 shrink-0 overflow-hidden rounded-[3px] ring-1 ring-border"
+      class="relative h-10 w-10 shrink-0 overflow-hidden rounded-[3px] ring-1 ring-border"
       :aria-label="`Play ${track.title}`"
       @click="$emit('play')"
     >
@@ -141,7 +141,7 @@ defineOptions({ inheritAttrs: false });
         <ArtistCredit :track="track" :navigate="navigateArtist" class="block min-w-0 truncate hover:text-text" />
       </span>
     </div>
-    <span class="shrink-0 font-mono text-[11px] tabular-nums text-muted group-hover/qrow:hidden">{{ formatDuration(track.duration) }}</span>
+    <span class="w-12 shrink-0 text-right font-mono text-sm text-muted group-hover/qrow:hidden">{{ formatDuration(track.duration) }}</span>
     <ContextMenu :items="menuItems">
       <button
         type="button"

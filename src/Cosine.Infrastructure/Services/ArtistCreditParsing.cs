@@ -57,6 +57,15 @@ public static partial class ArtistCreditParsing
     private static readonly char[] ListSeparators = ['\0', ';'];
 
     /// <summary>
+    /// A semicolon inside an ARTIST string. ATL joins the values of a multi-valued ARTIST tag
+    /// with one - Lidarr writes a collaboration as two ARTIST comments, which reach the scanner
+    /// as "FirstArtist;SecondArtist" - so it has to be treated as a credit boundary, not part
+    /// of the name. Captures surrounding whitespace so the join phrase renders back verbatim.
+    /// </summary>
+    [GeneratedRegex(@"\s*;\s*", RegexOptions.CultureInvariant)]
+    private static partial Regex SemicolonSeparator();
+
+    /// <summary>
     /// The credit for one track. <paramref name="artistName"/> is the ARTIST tag (always the
     /// first credit), <paramref name="artistsTag"/> the optional multi-valued ARTISTS tag, and
     /// <paramref name="title"/> the track title, mined for a trailing "(feat. …)".
@@ -147,11 +156,53 @@ public static partial class ArtistCreditParsing
     }
 
     /// <summary>
-    /// Splits an ARTIST string on featuring markers, keeping each matched marker as the join
-    /// phrase so <see cref="Render"/> reproduces the original exactly. A string with no marker
-    /// comes back as a single credit.
+    /// Splits an ARTIST string on semicolon-separated values and then on featuring markers,
+    /// keeping each separator as the join phrase so <see cref="Render"/> reproduces the
+    /// original exactly. A string with no separator comes back as a single credit.
     /// </summary>
     private static List<ParsedCredit> SplitOnFeatureMarkers(string display)
+    {
+        var credits = new List<ParsedCredit>();
+        foreach (var (segment, separator) in SplitOnSemicolons(display))
+        {
+            var segmentCredits = SplitSegmentOnFeatureMarkers(segment);
+            segmentCredits[^1] = segmentCredits[^1] with { JoinPhrase = separator };
+            credits.AddRange(segmentCredits);
+        }
+
+        // No usable segment: the whole ARTIST string is one name. Note what does *not* happen
+        // here - it is not split on "&", because "Simon & Garfunkel" is a single artist.
+        if (credits.Count == 0)
+            return [new ParsedCredit(display.Trim(), string.Empty)];
+
+        return credits;
+    }
+
+    /// <summary>Non-empty semicolon-delimited parts of a display string, with the separator that follows each.</summary>
+    private static List<(string Text, string Separator)> SplitOnSemicolons(string display)
+    {
+        var parts = new List<(string Text, string Separator)>();
+        var cursor = 0;
+
+        foreach (Match match in SemicolonSeparator().Matches(display))
+        {
+            var part = display[cursor..match.Index].Trim();
+            if (part.Length > 0)
+                parts.Add((part, match.Value));
+            cursor = match.Index + match.Length;
+        }
+
+        var tail = display[cursor..].Trim();
+        if (tail.Length > 0)
+            parts.Add((tail, string.Empty));
+        else if (parts.Count > 0)
+            // A trailing semicolon is not a join phrase - there is no credit after it.
+            parts[^1] = (parts[^1].Text, string.Empty);
+
+        return parts;
+    }
+
+    private static List<ParsedCredit> SplitSegmentOnFeatureMarkers(string display)
     {
         var credits = new List<ParsedCredit>();
         var cursor = 0;
@@ -167,8 +218,7 @@ public static partial class ArtistCreditParsing
             cursor = match.Index + match.Length;
         }
 
-        // No usable marker: the whole ARTIST string is one name. Note what does *not* happen
-        // here - it is not split on "&", because "Simon & Garfunkel" is a single artist.
+        // No usable marker: the whole segment is one name.
         if (credits.Count == 0)
             return [new ParsedCredit(display.Trim(), string.Empty)];
 

@@ -212,6 +212,29 @@ public class ScanJobTrackCreditTests
     }
 
     /// <summary>
+    /// ATL surfaces Lidarr's multi-valued ARTIST tag as "FirstArtist;SecondArtist". The whole
+    /// string must not be created as an artist; both performers become artists and credit rows.
+    /// </summary>
+    [Fact]
+    public async Task SemicolonJoinedArtistTag_CreatesBothCreditsAndNoCompoundArtist()
+    {
+        using var sp = new TestServiceProvider();
+        var db = sp.DbContext;
+        var first = AddArtist(db, "FirstArtist");
+        var track = AddTrack(db, first, "Collab");
+        await db.SaveChangesAsync();
+
+        await SyncAsync(db, track, first, "FirstArtist;SecondArtist");
+        await db.SaveChangesAsync();
+
+        var credits = await CreditsOf(db, track.Id);
+        Assert.Equal(["FirstArtist", "SecondArtist"], credits.Select(c => c.CreditedAs));
+        Assert.Equal(";", credits[0].JoinPhrase);
+        Assert.Contains(db.Artists, a => a.Name == "SecondArtist");
+        Assert.DoesNotContain(db.Artists, a => a.Name.Contains(';'));
+    }
+
+    /// <summary>
     /// The compound string must not survive as an artist. Before this, "Skrillex feat. Damian
     /// Marley" was created as a single Artist row and sat in the artist index forever.
     /// </summary>

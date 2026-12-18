@@ -23,7 +23,6 @@ export function useKeyboardShortcuts() {
   }
 
   function closeTopOverlay(): boolean {
-    if (ui.commandOpen) { ui.commandOpen = false; return true; }
     if (ui.shortcutsOpen) { ui.shortcutsOpen = false; return true; }
     if (ui.fullScreenOpen) { ui.closeFullScreen(); return true; }
     if (ui.queueOpen) { ui.queueOpen = false; return true; }
@@ -35,12 +34,6 @@ export function useKeyboardShortcuts() {
     onEventFired(e) {
       if (e.type !== 'keydown') return;
 
-      // ⌘K / Ctrl+K - command palette (works even inside inputs)
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        ui.toggleCommand();
-        return;
-      }
       // leave other modifier combos to the browser
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
@@ -108,7 +101,6 @@ export const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ['F'], label: 'Favorite current track' },
   { keys: ['Q'], label: 'Toggle queue' },
   { keys: ['/'], label: 'Focus search' },
-  { keys: ['⌘', 'K'], label: 'Command palette' },
   { keys: ['?'], label: 'This cheatsheet' },
   { keys: ['Esc'], label: 'Close overlays' },
 ];

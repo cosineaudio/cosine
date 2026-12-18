@@ -254,7 +254,7 @@ function playReleaseRadar() {
       <div v-if="libraryEmpty" class="reveal flex flex-col items-center py-24 text-center">
         <Radio :size="40" :stroke-width="1.5" class="mb-4 text-faint" />
         <p class="font-display text-title text-text">Nothing here yet</p>
-        <p class="mt-1 text-sm text-muted">Scan your library to fill the airwaves.</p>
+        <p class="mt-1 text-sm text-muted">Run a library scan to import your music.</p>
       </div>
     </div>
   </div>

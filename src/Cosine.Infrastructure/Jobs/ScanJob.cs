@@ -761,12 +761,6 @@ public class ScanJob : IJob
     {
         var now = DateTimeOffset.UtcNow;
 
-        var albumArtistName = info.AlbumArtistName ?? info.ArtistName;
-        var albumArtistSortName = info.AlbumArtistSortName ?? info.SortArtistName;
-        var albumArtistMbid = info.MusicBrainzAlbumArtistId ?? (info.AlbumArtistName is null ? info.MusicBrainzArtistId : null);
-
-        var albumArtist = await GetOrCreateArtistAsync(db, albumArtistName, albumArtistSortName, albumArtistMbid, now, ct);
-
         // The credit the tags describe. Its first name is the primary artist, which differs from
         // the raw ARTIST tag only when that tag was itself a compound credit - without this,
         // "Skrillex feat. Damian Marley" becomes an artist in its own right and sits in the
@@ -774,6 +768,29 @@ public class ScanJob : IJob
         var credits = Services.ArtistCreditParsing.Parse(info.ArtistName, info.ArtistsTag, info.Title);
         var primaryName = credits.Count > 0 ? credits[0].Name : info.ArtistName;
         var primarySortName = primaryName == info.ArtistName ? info.SortArtistName : GetSortName(primaryName);
+
+        // The album artist is one column on Album, so a compound tag has to resolve to its
+        // primary credit. With no ALBUMARTIST tag that is the track's primary artist - not the
+        // raw ARTIST string, which ATL joins with ';' for a multi-valued tag.
+        string albumArtistName;
+        string albumArtistSortName;
+        if (info.AlbumArtistName is null)
+        {
+            albumArtistName = primaryName;
+            albumArtistSortName = primarySortName;
+        }
+        else
+        {
+            var albumArtistCredits = Services.ArtistCreditParsing.Parse(info.AlbumArtistName);
+            albumArtistName = albumArtistCredits.Count > 0 ? albumArtistCredits[0].Name : info.AlbumArtistName;
+            albumArtistSortName = albumArtistName == info.AlbumArtistName
+                ? info.AlbumArtistSortName ?? info.SortArtistName
+                : GetSortName(albumArtistName);
+        }
+
+        var albumArtistMbid = info.MusicBrainzAlbumArtistId ?? (info.AlbumArtistName is null ? info.MusicBrainzArtistId : null);
+
+        var albumArtist = await GetOrCreateArtistAsync(db, albumArtistName, albumArtistSortName, albumArtistMbid, now, ct);
 
         var trackArtist = primaryName == albumArtistName
             ? albumArtist

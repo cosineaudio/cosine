@@ -1,11 +1,10 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
-/** Global shell UI state: queue drawer, full-screen player, palettes, etc. */
+/** Global shell UI state: queue drawer, full-screen player, dialogs, etc. */
 export const useUiStore = defineStore('ui', () => {
   const queueOpen = ref(false);
   const fullScreenOpen = ref(false);
-  const commandOpen = ref(false);
   const shortcutsOpen = ref(false);
   const sidebarCollapsed = ref(false);
   /** Create-playlist dialog, optionally seeded with songs to add on creation. */
@@ -20,9 +19,6 @@ export const useUiStore = defineStore('ui', () => {
   }
   function closeFullScreen() {
     fullScreenOpen.value = false;
-  }
-  function toggleCommand() {
-    commandOpen.value = !commandOpen.value;
   }
   function toggleShortcuts() {
     shortcutsOpen.value = !shortcutsOpen.value;
@@ -43,7 +39,6 @@ export const useUiStore = defineStore('ui', () => {
   return {
     queueOpen,
     fullScreenOpen,
-    commandOpen,
     shortcutsOpen,
     sidebarCollapsed,
     createPlaylistOpen,
@@ -51,7 +46,6 @@ export const useUiStore = defineStore('ui', () => {
     toggleQueue,
     openFullScreen,
     closeFullScreen,
-    toggleCommand,
     toggleShortcuts,
     toggleSidebar,
     openCreatePlaylist,

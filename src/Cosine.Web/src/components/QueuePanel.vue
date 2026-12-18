@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useVirtualizer } from '@tanstack/vue-virtual';
-import { X, Infinity as InfinityIcon } from 'lucide-vue-next';
+import { X, Infinity as InfinityIcon, ListMusic } from 'lucide-vue-next';
 import { usePlaybackStore } from '@/stores/playback';
 import { useUiStore } from '@/stores/ui';
 import QueueRow from '@/components/QueueRow.vue';
@@ -87,60 +87,67 @@ watch(() => player.queueIndex, () => { if (ui.queueOpen) void revealCurrent('smo
             class="absolute right-0 top-0 flex h-full w-full max-w-sm flex-col border-l border-border bg-surface shadow-2xl"
           >
             <!-- header -->
-            <header class="flex items-center justify-between border-b border-border px-4 py-3">
-              <div>
-                <h2 class="font-display text-lg font-semibold text-text">Queue</h2>
-                <p class="font-mono text-[11px] text-muted">
-                  <span v-if="playedCount > 0">{{ playedCount }} played · </span>
-                  {{ countLabel(upNextCount, 'track') }} up next · {{ formatTotalTime(totalRemaining) }}
-                </p>
-                <p
-                  v-if="player.autoPlayEnabled && player.repeatMode === 'off'"
-                  class="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-accent"
-                >
-                  <InfinityIcon :size="12" :stroke-width="2" />
-                  <span>auto-play on</span>
-                  <template v-if="player.stationLiked + player.stationDisliked > 0">
-                    <span class="text-muted">·</span>
-                    <span :title="`${player.stationLiked} fit, ${player.stationDisliked} did not`">
-                      {{ player.stationLiked }}+ {{ player.stationDisliked }}−
-                    </span>
-                    <span class="text-muted">·</span>
-                    <button
-                      type="button"
-                      class="text-muted underline-offset-2 transition-colors hover:text-text hover:underline"
-                      title="Forget the + and − votes and steer by the queue you started again"
-                      @click="player.resetVotes()"
-                    >reset</button>
-                  </template>
-                </p>
+            <header class="border-b border-border px-5 py-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h2 class="font-display text-title font-semibold tracking-tight text-text">Queue</h2>
+                  <p class="mt-1 text-xs text-muted tabular-nums">
+                    <span v-if="playedCount > 0">{{ playedCount }} played · </span>
+                    {{ countLabel(upNextCount, 'track') }} up next · {{ formatTotalTime(totalRemaining) }}
+                  </p>
+                </div>
+                <div class="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    class="rounded-control px-2.5 py-1.5 text-xs font-medium uppercase tracking-widest text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted"
+                    :disabled="player.queue.length === 0"
+                    @click="player.clearQueue()"
+                  >Clear</button>
+                  <button
+                    type="button"
+                    class="grid h-8 w-8 place-items-center rounded-control text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                    aria-label="Close queue"
+                    @click="ui.toggleQueue()"
+                  >
+                    <X :size="18" :stroke-width="2" />
+                  </button>
+                </div>
               </div>
-              <div class="flex items-center gap-1">
-                <button
-                  type="button"
-                  class="rounded-control px-2 py-1 text-xs text-muted transition-colors hover:text-danger disabled:opacity-30"
-                  :disabled="player.queue.length === 0"
-                  @click="player.clearQueue()"
-                >Clear</button>
-                <button
-                  type="button"
-                  class="grid h-8 w-8 place-items-center rounded-control text-muted transition-colors hover:text-text"
-                  aria-label="Close queue"
-                  @click="ui.toggleQueue()"
-                >
-                  <X :size="18" :stroke-width="2" />
-                </button>
+
+              <div
+                v-if="player.autoPlayEnabled && player.repeatMode === 'off'"
+                class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-control border border-border bg-surface-2/60 px-2.5 py-1.5 text-xs text-muted tabular-nums"
+              >
+                <span class="flex items-center gap-1.5 font-medium text-text">
+                  <InfinityIcon :size="13" :stroke-width="2" class="text-accent" />
+                  Auto-play
+                </span>
+                <template v-if="player.stationLiked + player.stationDisliked > 0">
+                  <span class="text-faint">·</span>
+                  <span :title="`${player.stationLiked} fit, ${player.stationDisliked} did not`">
+                    {{ player.stationLiked }} fits · {{ player.stationDisliked }} skipped
+                  </span>
+                  <span class="text-faint">·</span>
+                  <button
+                    type="button"
+                    class="underline-offset-2 transition-colors hover:text-text hover:underline"
+                    title="Forget the fit votes and steer by the queue you started again"
+                    @click="player.resetVotes()"
+                  >Reset</button>
+                </template>
               </div>
             </header>
 
             <!-- list -->
-            <div ref="scrollEl" class="no-scrollbar flex-1 overflow-y-auto p-2">
-              <p v-if="player.queue.length === 0" class="px-2 py-8 text-center text-sm text-muted">
-                The queue is empty.
-              </p>
+            <div ref="scrollEl" class="no-scrollbar flex-1 overflow-y-auto p-3">
+              <div v-if="player.queue.length === 0" class="flex flex-col items-center px-4 py-12 text-center">
+                <ListMusic :size="32" :stroke-width="1.5" class="mb-3 text-faint" />
+                <p class="font-display text-base font-medium text-text">Nothing queued</p>
+                <p class="mt-1 text-xs text-muted">Play an album or add songs to fill the queue.</p>
+              </div>
 
               <!-- short queue: plain list -->
-              <ul v-else-if="!virtualize" class="flex flex-col">
+              <ul v-else-if="!virtualize" class="flex flex-col gap-0.5">
                 <li
                   v-for="(t, i) in player.queue"
                   :key="`${t.id}-${i}`"

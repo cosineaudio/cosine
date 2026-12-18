@@ -14,7 +14,6 @@ import FullScreenPlayer from '@/components/FullScreenPlayer.vue';
 import QueuePanel from '@/components/QueuePanel.vue';
 import ShortcutsDialog from '@/components/ShortcutsDialog.vue';
 import CreatePlaylistDialog from '@/components/CreatePlaylistDialog.vue';
-import CommandSearch from '@/components/CommandSearch.vue';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 
 const auth = useAuthStore();
@@ -96,7 +95,6 @@ onMounted(() => {
     <QueuePanel />
     <ShortcutsDialog />
     <CreatePlaylistDialog />
-    <CommandSearch />
 
     <!-- polite now-playing announcement for assistive tech -->
     <p class="sr-only" role="status" aria-live="polite">{{ nowPlayingLabel }}</p>
