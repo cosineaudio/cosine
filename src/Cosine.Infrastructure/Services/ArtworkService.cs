@@ -95,7 +95,8 @@ public class ArtworkService : IArtworkService
         // No fetched picture - fall back to the newest album cover in the library.
         return await _db.Albums
             .AsNoTracking()
-            .Where(a => a.ArtistId == artistId && a.CoverBlob != null)
+            .Where(a => (a.ArtistId == artistId || a.AlbumArtists.Any(aa => aa.ArtistId == artistId))
+                && a.CoverBlob != null)
             .OrderByDescending(a => a.Year ?? int.MinValue)
             .ThenByDescending(a => a.CreatedAt)
             .Select(a => a.CoverBlob)

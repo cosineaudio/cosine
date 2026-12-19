@@ -176,4 +176,31 @@ public class WebDtoMapperTests
         Assert.Null(dto.UserRating);
         Assert.Null(albumDto.UserRating);
     }
+
+    [Fact]
+    public void AlbumSummaryCarriesEveryAlbumArtistCredit()
+    {
+        var track = MakeTrack();
+        var album = track.Album;
+        var crystalLake = new Artist { Id = Guid.NewGuid(), Name = "Crystal Lake" };
+        album.AlbumArtists =
+        [
+            new AlbumArtist
+            {
+                AlbumId = album.Id, ArtistId = album.ArtistId, Artist = album.Artist,
+                Ordinal = 0, CreditedAs = "Headhunterz", JoinPhrase = " & "
+            },
+            new AlbumArtist
+            {
+                AlbumId = album.Id, ArtistId = crystalLake.Id, Artist = crystalLake,
+                Ordinal = 1, CreditedAs = "Crystal Lake", JoinPhrase = ""
+            }
+        ];
+
+        var dto = WebDtoMapper.ToSummaryDto(album);
+
+        Assert.Equal("Headhunterz & Crystal Lake", dto.DisplayArtist);
+        Assert.Equal(["Pouya", "Crystal Lake"], dto.Artists.Select(a => a.Name));
+        Assert.Equal(album.ArtistId, dto.Artist!.Id);
+    }
 }

@@ -235,6 +235,30 @@ public class ScanJobTrackCreditTests
     }
 
     /// <summary>
+    /// A comma/and ARTIST tag like "Wildstylez, Headhunterz and Noisecontrollers" must yield
+    /// three real artists and three credit rows, not one compound artist row.
+    /// </summary>
+    [Fact]
+    public async Task CommaAndJoinedArtistTag_CreatesEveryCreditAndNoCompoundArtist()
+    {
+        using var sp = new TestServiceProvider();
+        var db = sp.DbContext;
+        var wildstylez = AddArtist(db, "Wildstylez");
+        var track = AddTrack(db, wildstylez, "Collab");
+        await db.SaveChangesAsync();
+
+        await SyncAsync(db, track, wildstylez, "Wildstylez, Headhunterz and Noisecontrollers");
+        await db.SaveChangesAsync();
+
+        var credits = await CreditsOf(db, track.Id);
+        Assert.Equal(["Wildstylez", "Headhunterz", "Noisecontrollers"], credits.Select(c => c.CreditedAs));
+        Assert.Equal([", ", " and ", ""], credits.Select(c => c.JoinPhrase));
+        Assert.Contains(db.Artists, a => a.Name == "Headhunterz");
+        Assert.Contains(db.Artists, a => a.Name == "Noisecontrollers");
+        Assert.DoesNotContain(db.Artists, a => a.Name.Contains(',') || a.Name.Contains(" and "));
+    }
+
+    /// <summary>
     /// The compound string must not survive as an artist. Before this, "Skrillex feat. Damian
     /// Marley" was created as a single Artist row and sat in the artist index forever.
     /// </summary>
@@ -251,5 +275,43 @@ public class ScanJobTrackCreditTests
         await db.SaveChangesAsync();
 
         Assert.DoesNotContain(db.Artists, a => a.Name.Contains("feat."));
+    }
+
+    /// <summary>
+    /// ALBUMARTIST lists every album-level artist. Each becomes an AlbumArtist row so the
+    /// album appears in every credited artist's discography; ordinal 0 matches Album.ArtistId.
+    /// </summary>
+    [Fact]
+    public async Task AlbumArtists_SyncEveryCreditedAlbumArtist()
+    {
+        using var sp = new TestServiceProvider();
+        var db = sp.DbContext;
+        var headhunterz = AddArtist(db, "Headhunterz");
+        var crystalLake = AddArtist(db, "Crystal Lake");
+        var album = new Album
+        {
+            Id = Guid.NewGuid(), Name = "Live Your Life", SortName = "live your life",
+            ArtistId = headhunterz.Id
+        };
+        db.Albums.Add(album);
+        await db.SaveChangesAsync();
+
+        var credits = ArtistCreditParsing.Parse("Headhunterz;Crystal Lake");
+        await ScanJob.SyncAlbumArtistsAsync(
+            db, album, headhunterz, credits, DateTimeOffset.UtcNow, default);
+        await db.SaveChangesAsync();
+
+        var rows = await db.AlbumArtists
+            .Where(aa => aa.AlbumId == album.Id).OrderBy(aa => aa.Ordinal).ToListAsync();
+        Assert.Equal([headhunterz.Id, crystalLake.Id], rows.Select(r => r.ArtistId));
+        Assert.Equal(["Headhunterz", "Crystal Lake"], rows.Select(r => r.CreditedAs));
+        Assert.Equal([";", ""], rows.Select(r => r.JoinPhrase));
+
+        // A later track carrying only the primary artist updates in place, not duplicates.
+        await ScanJob.SyncAlbumArtistsAsync(
+            db, album, headhunterz, ArtistCreditParsing.Parse("Headhunterz"),
+            DateTimeOffset.UtcNow, default);
+        await db.SaveChangesAsync();
+        Assert.Single(await db.AlbumArtists.Where(aa => aa.AlbumId == album.Id).ToListAsync());
     }
 }

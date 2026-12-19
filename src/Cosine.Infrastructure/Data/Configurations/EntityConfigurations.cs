@@ -113,6 +113,21 @@ public class TrackArtistConfiguration : IEntityTypeConfiguration<TrackArtist>
     }
 }
 
+public class AlbumArtistConfiguration : IEntityTypeConfiguration<AlbumArtist>
+{
+    public void Configure(EntityTypeBuilder<AlbumArtist> builder)
+    {
+        builder.HasKey(aa => new { aa.AlbumId, aa.ArtistId });
+        builder.Property(aa => aa.CreditedAs).IsRequired().HasMaxLength(512);
+        builder.Property(aa => aa.JoinPhrase).IsRequired().HasMaxLength(64);
+        builder.Property(aa => aa.Source).IsRequired().HasMaxLength(16).HasDefaultValue(AlbumArtistSource.Tag);
+        builder.HasIndex(aa => new { aa.AlbumId, aa.Ordinal });
+        builder.HasIndex(aa => aa.ArtistId);
+        builder.HasOne(aa => aa.Album).WithMany(a => a.AlbumArtists).HasForeignKey(aa => aa.AlbumId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(aa => aa.Artist).WithMany(a => a.AlbumArtists).HasForeignKey(aa => aa.ArtistId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class GenreConfiguration : IEntityTypeConfiguration<Genre>
 {
     public void Configure(EntityTypeBuilder<Genre> builder)

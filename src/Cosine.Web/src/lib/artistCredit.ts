@@ -1,4 +1,3 @@
-import type { Track } from '../api/types';
 
 /**
  * One piece of a rendered artist credit. A piece with an `id` is an artist and links to their
@@ -23,7 +22,14 @@ export interface CreditSegment {
  * A track with no credit - anything scanned before credits existed - yields the single
  * `artist`/`artistId` pair, i.e. exactly what the UI rendered before any of this.
  */
-export function creditSegments(track: Track | null | undefined): CreditSegment[] {
+export interface CreditSource {
+  artist?: string;
+  artistId?: string;
+  artists?: { id: string; name: string }[];
+  displayArtist?: string;
+}
+
+export function creditSegments(track: CreditSource | null | undefined): CreditSegment[] {
   if (!track) return [];
 
   const artists = track.artists ?? [];

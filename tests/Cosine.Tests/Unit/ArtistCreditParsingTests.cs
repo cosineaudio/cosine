@@ -142,6 +142,84 @@ public class ArtistCreditParsingTests
         Assert.Equal("", credit.JoinPhrase);
     }
 
+    // ---- comma/and artist lists -------------------------------------------------------
+
+    /// <summary>
+    /// Some taggers join every performer into one ARTIST string with commas and " and ",
+    /// e.g. "Wildstylez, Headhunterz and Noisecontrollers". The separators are the credit
+    /// boundaries and must render back verbatim.
+    /// </summary>
+    [Theory]
+    [InlineData("Wildstylez, Headhunterz and Noisecontrollers",
+        new[] { "Wildstylez", "Headhunterz", "Noisecontrollers" },
+        new[] { ", ", " and ", "" })]
+    [InlineData("Artist A, Artist B, and Artist C",
+        new[] { "Artist A", "Artist B", "Artist C" },
+        new[] { ", ", ", and ", "" })]
+    [InlineData("Artist A, Artist B, Artist C",
+        new[] { "Artist A", "Artist B", "Artist C" },
+        new[] { ", ", ", ", "" })]
+    public void CommaAndList_SplitsEveryArtistAndPreservesSeparators(
+        string artist, string[] expectedNames, string[] expectedJoinPhrases)
+    {
+        var credits = ArtistCreditParsing.Parse(artist);
+
+        Assert.Equal(expectedNames, credits.Select(c => c.Name));
+        Assert.Equal(expectedJoinPhrases, credits.Select(c => c.JoinPhrase));
+        Assert.Equal(artist, ArtistCreditParsing.Render(credits));
+    }
+
+    [Fact]
+    public void CommaAndList_AlsoSplitsInsideTheArtistsTag()
+    {
+        var credits = ArtistCreditParsing.Parse(
+            "Wildstylez, Headhunterz and Noisecontrollers",
+            "Wildstylez, Headhunterz and Noisecontrollers");
+
+        Assert.Equal(["Wildstylez", "Headhunterz", "Noisecontrollers"], credits.Select(c => c.Name));
+        Assert.Equal([", ", " and ", ""], credits.Select(c => c.JoinPhrase));
+    }
+
+    [Fact]
+    public void CommaAndList_BeforeAFeaturingMarker_KeepsBothBoundaries()
+    {
+        var credits = ArtistCreditParsing.Parse("Wildstylez, Headhunterz and Noisecontrollers feat. Guest");
+
+        Assert.Equal(["Wildstylez", "Headhunterz", "Noisecontrollers", "Guest"], credits.Select(c => c.Name));
+        Assert.Equal([", ", " and ", " feat. ", ""], credits.Select(c => c.JoinPhrase));
+        Assert.Equal("Wildstylez, Headhunterz and Noisecontrollers feat. Guest",
+            ArtistCreditParsing.Render(credits));
+    }
+
+    /// <summary>
+    /// Multi-valued ARTIST comments join with ';' and one value can itself be a comma/and list:
+    /// a file tagged with "Wildstylez, Headhunterz and Noisecontrollers" plus "Crystal Lake".
+    /// </summary>
+    [Fact]
+    public void SemicolonAndCommaAndLists_CombineIntoEveryArtist()
+    {
+        var credits = ArtistCreditParsing.Parse(
+            "Wildstylez, Headhunterz and Noisecontrollers;Crystal Lake");
+
+        Assert.Equal(["Wildstylez", "Headhunterz", "Noisecontrollers", "Crystal Lake"],
+            credits.Select(c => c.Name));
+        Assert.Equal([", ", " and ", ";", ""], credits.Select(c => c.JoinPhrase));
+        Assert.Equal("Wildstylez, Headhunterz and Noisecontrollers;Crystal Lake",
+            ArtistCreditParsing.Render(credits));
+    }
+
+    /// <summary>A bare "and" and a single comma are ambiguous band names, not lists.</summary>
+    [Theory]
+    [InlineData("Simon and Garfunkel")]
+    [InlineData("Tyler, The Creator")]
+    [InlineData("Earth, Wind & Fire")]
+    [InlineData("Emerson, Lake & Palmer")]
+    public void AmbiguousAndOrCommaNames_AreNotSplit(string artist)
+    {
+        var credit = Assert.Single(ArtistCreditParsing.Parse(artist));
+        Assert.Equal(artist, credit.Name);
+    }
+
     // ---- the ARTISTS tag ---------------------------------------------------------------
 
     [Fact]

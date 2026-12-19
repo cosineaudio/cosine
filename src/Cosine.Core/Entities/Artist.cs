@@ -15,5 +15,6 @@ public class Artist
     public ICollection<Album> Albums { get; set; } = new List<Album>();
     public ICollection<Track> Tracks { get; set; } = new List<Track>();
     public ICollection<TrackArtist> TrackArtists { get; set; } = new List<TrackArtist>();
+    public ICollection<AlbumArtist> AlbumArtists { get; set; } = new List<AlbumArtist>();
     public ICollection<ArtistGenre> ArtistGenres { get; set; } = new List<ArtistGenre>();
 }

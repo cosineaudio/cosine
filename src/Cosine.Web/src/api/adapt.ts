@@ -44,8 +44,10 @@ export function dtoToAlbum(dto: AlbumSummaryDto): Album {
   return {
     id: dto.id,
     name: dto.name,
-    artist: dto.artist?.name,
+    artist: dto.displayArtist || dto.artist?.name,
     artistId: dto.artist?.id,
+    artists: dto.artists,
+    displayArtist: dto.displayArtist,
     coverArt: dto.artworkId,
     songCount: dto.trackCount,
     duration: Math.round(dto.durationMs / 1000),

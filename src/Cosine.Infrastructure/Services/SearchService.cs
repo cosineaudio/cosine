@@ -31,6 +31,7 @@ public class SearchService : ISearchService
         var albums = albumCount > 0
             ? await _db.Albums
                 .Include(a => a.Artist)
+                .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
                 .OrderBy(a => a.SortName).ThenBy(a => a.Id)
                 .Skip(albumOffset).Take(albumCount)
                 .ToListAsync(ct)
@@ -68,7 +69,7 @@ public class SearchService : ISearchService
             : [];
 
         var albums = albumIds.Count > 0
-            ? OrderByIds(albumIds, await _db.Albums.Include(a => a.Artist).Where(a => albumIds.Contains(a.Id)).ToListAsync(ct), a => a.Id)
+            ? OrderByIds(albumIds, await _db.Albums.Include(a => a.Artist).Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist).Where(a => albumIds.Contains(a.Id)).ToListAsync(ct), a => a.Id)
             : [];
 
         var tracks = trackIds.Count > 0

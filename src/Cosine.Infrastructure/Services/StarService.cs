@@ -35,6 +35,7 @@ public class StarService : IStarService
 
         var albums = await _db.Albums
             .Include(a => a.Artist)
+            .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
             .Where(a => albumIds.Contains(a.Id))
             .ToDictionaryAsync(a => a.Id, ct);
 
@@ -71,6 +72,7 @@ public class StarService : IStarService
         // Hydration loses the ordering (see #14), so re-project onto the paged id list.
         var albums = await _db.Albums
             .Include(a => a.Artist)
+            .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
             .Where(a => pageIds.Contains(a.Id))
             .ToDictionaryAsync(a => a.Id, ct);
 

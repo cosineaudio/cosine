@@ -303,7 +303,8 @@ public class ScanJob : IJob
                 await db.SaveChangesAsync(ct);
 
             var orphanedArtists = await db.Artists
-                .Where(a => !a.Albums.Any() && !a.Tracks.Any() && !a.TrackArtists.Any())
+                .Where(a => !a.Albums.Any() && !a.Tracks.Any()
+                    && !a.TrackArtists.Any() && !a.AlbumArtists.Any())
                 .ToListAsync(ct);
             db.Artists.RemoveRange(orphanedArtists);
 
@@ -769,25 +770,30 @@ public class ScanJob : IJob
         var primaryName = credits.Count > 0 ? credits[0].Name : info.ArtistName;
         var primarySortName = primaryName == info.ArtistName ? info.SortArtistName : GetSortName(primaryName);
 
-        // The album artist is one column on Album, so a compound tag has to resolve to its
-        // primary credit. With no ALBUMARTIST tag that is the track's primary artist - not the
-        // raw ARTIST string, which ATL joins with ';' for a multi-valued tag.
-        string albumArtistName;
+        // The release credit. ALBUMARTIST carries the album-level artists (ATL joins multiple
+        // ALBUMARTIST comments with ';', and some taggers put a list in one comment), so every
+        // credit becomes an AlbumArtist row - the album belongs in each of their discographies.
+        // With no ALBUMARTIST tag the album artist is the track's primary artist alone, not
+        // the raw multi-valued ARTIST string.
+        List<Services.ParsedCredit> albumArtistCredits;
         string albumArtistSortName;
         if (info.AlbumArtistName is null)
         {
-            albumArtistName = primaryName;
+            albumArtistCredits = [new Services.ParsedCredit(primaryName, string.Empty)];
             albumArtistSortName = primarySortName;
         }
         else
         {
-            var albumArtistCredits = Services.ArtistCreditParsing.Parse(info.AlbumArtistName);
-            albumArtistName = albumArtistCredits.Count > 0 ? albumArtistCredits[0].Name : info.AlbumArtistName;
-            albumArtistSortName = albumArtistName == info.AlbumArtistName
+            albumArtistCredits = Services.ArtistCreditParsing.Parse(info.AlbumArtistName).ToList();
+            if (albumArtistCredits.Count == 0)
+                albumArtistCredits = [new Services.ParsedCredit(info.AlbumArtistName.Trim(), string.Empty)];
+            var firstAlbumArtist = albumArtistCredits[0].Name;
+            albumArtistSortName = firstAlbumArtist == info.AlbumArtistName
                 ? info.AlbumArtistSortName ?? info.SortArtistName
-                : GetSortName(albumArtistName);
+                : GetSortName(firstAlbumArtist);
         }
 
+        var albumArtistName = albumArtistCredits[0].Name;
         var albumArtistMbid = info.MusicBrainzAlbumArtistId ?? (info.AlbumArtistName is null ? info.MusicBrainzArtistId : null);
 
         var albumArtist = await GetOrCreateArtistAsync(db, albumArtistName, albumArtistSortName, albumArtistMbid, now, ct);
@@ -798,6 +804,8 @@ public class ScanJob : IJob
 
         var album = await GetOrCreateAlbumAsync(
             db, info.AlbumName, info.SortAlbumName, albumArtist.Id, info.Year, info.MusicBrainzAlbumId, info.ReleaseType, now, ct);
+
+        await SyncAlbumArtistsAsync(db, album, albumArtist, albumArtistCredits, now, ct);
 
         var snapshot = ResolveSnapshot(relPath, info, snapshotsByPath, snapshotsByMbid, diskPaths);
         TrackEntity? track = null;
@@ -997,53 +1005,72 @@ public class ScanJob : IJob
         }
     }
 
-    private static async Task<Artist> GetOrCreateArtistAsync(
+    /// <summary>
+    /// Writes an album's release credit - one <see cref="AlbumArtist"/> row per album artist,
+    /// ordinal 0 matching <see cref="Album.ArtistId"/>. The mirror of SyncTrackArtistsAsync:
+    /// an album whose ALBUMARTIST tag lists two artists appears in both their discographies.
+    /// </summary>
+    public static async Task SyncAlbumArtistsAsync(
+        Cosine.Infrastructure.Data.CosineDbContext db,
+        Album album,
+        Artist primary,
+        IReadOnlyList<Services.ParsedCredit> credits,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var existing = await db.AlbumArtists
+            .Where(aa => aa.AlbumId == album.Id)
+            .ToListAsync(ct);
+        foreach (var local in db.AlbumArtists.Local.Where(aa => aa.AlbumId == album.Id))
+        {
+            if (existing.All(row => row.ArtistId != local.ArtistId))
+                existing.Add(local);
+        }
+
+        var desired = new List<(Artist Artist, Services.ParsedCredit Credit, int Ordinal)>();
+        var seen = new HashSet<Guid>();
+        foreach (var credit in credits)
+        {
+            var artist = desired.Count == 0
+                ? primary
+                : await GetOrCreateArtistAsync(db, credit.Name, GetSortName(credit.Name), null, now, ct);
+
+            if (seen.Add(artist.Id))
+                desired.Add((artist, credit, desired.Count));
+        }
+
+        var desiredIds = desired.Select(d => d.Artist.Id).ToHashSet();
+        foreach (var stale in existing.Where(aa => !desiredIds.Contains(aa.ArtistId)))
+            db.AlbumArtists.Remove(stale);
+
+        foreach (var (artist, credit, ordinal) in desired)
+        {
+            var row = existing.FirstOrDefault(aa => aa.ArtistId == artist.Id);
+            if (row is null)
+            {
+                db.AlbumArtists.Add(new AlbumArtist
+                {
+                    AlbumId = album.Id,
+                    ArtistId = artist.Id,
+                    Ordinal = ordinal,
+                    CreditedAs = credit.Name,
+                    JoinPhrase = credit.JoinPhrase,
+                    Source = AlbumArtistSource.Tag
+                });
+                continue;
+            }
+
+            row.Ordinal = ordinal;
+            row.CreditedAs = credit.Name;
+            row.JoinPhrase = credit.JoinPhrase;
+            row.Source = AlbumArtistSource.Tag;
+        }
+    }
+
+    private static Task<Artist> GetOrCreateArtistAsync(
         Cosine.Infrastructure.Data.CosineDbContext db, string name, string sortName, string? mbid,
         DateTimeOffset now, CancellationToken ct)
-    {
-        // Check the change tracker first: within a batch, entities added for earlier
-        // tracks are not yet persisted, so a DB-only lookup would create duplicates.
-        Artist? artist = null;
-        if (mbid is not null)
-        {
-            artist = db.Artists.Local.FirstOrDefault(a => a.MusicBrainzId == mbid)
-                ?? await db.Artists.FirstOrDefaultAsync(a => a.MusicBrainzId == mbid, ct);
-        }
-
-        // Name fallback only claims artists without a (different) MusicBrainz id,
-        // so two distinct artists sharing a name are kept apart once tagged.
-        artist ??= db.Artists.Local.FirstOrDefault(a => a.Name == name && (mbid is null || a.MusicBrainzId is null))
-            ?? await db.Artists.FirstOrDefaultAsync(a => a.Name == name && (mbid == null || a.MusicBrainzId == null), ct);
-
-        if (artist is not null)
-        {
-            var changed = false;
-            if (artist.Name != name || artist.SortName != sortName)
-            {
-                artist.Name = name;
-                artist.SortName = sortName;
-                changed = true;
-            }
-            if (mbid is not null && artist.MusicBrainzId != mbid)
-            {
-                artist.MusicBrainzId = mbid;
-                changed = true;
-            }
-            if (changed) artist.UpdatedAt = now;
-            return artist;
-        }
-
-        artist = new Artist
-        {
-            Name = name,
-            SortName = sortName,
-            MusicBrainzId = mbid,
-            CreatedAt = now,
-            UpdatedAt = now
-        };
-        db.Artists.Add(artist);
-        return artist;
-    }
+        => Services.ArtistIdentityResolver.GetOrCreateAsync(db, name, sortName, mbid, now, ct);
 
     private static async Task<Album> GetOrCreateAlbumAsync(
         Cosine.Infrastructure.Data.CosineDbContext db, string name, string sortName, Guid artistId, int? year,
@@ -1094,6 +1121,7 @@ public class ScanJob : IJob
 
         album = new Album
         {
+            Id = Guid.NewGuid(),
             Name = name,
             SortName = sortName,
             ArtistId = artistId,

@@ -68,7 +68,7 @@ const menuItems = computed<MenuItem[]>(() => [
     <button type="button" class="mt-3 block w-full text-left" @click="open">
       <div class="truncate font-medium text-text">{{ album.name }}</div>
       <div class="truncate text-sm text-muted">
-        {{ album.artist ?? 'Unknown artist' }}<span v-if="album.year"> · {{ album.year }}</span>
+        {{ album.displayArtist || album.artist || 'Unknown artist' }}<span v-if="album.year"> · {{ album.year }}</span>
       </div>
     </button>
   </div>

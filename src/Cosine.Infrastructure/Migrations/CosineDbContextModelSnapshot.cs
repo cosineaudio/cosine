@@ -93,6 +93,43 @@ namespace Cosine.Infrastructure.Migrations
                     b.ToTable("Albums");
                 });
 
+            modelBuilder.Entity("Cosine.Core.Entities.AlbumArtist", b =>
+                {
+                    b.Property<Guid>("AlbumId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ArtistId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CreditedAs")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("JoinPhrase")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("tag");
+
+                    b.HasKey("AlbumId", "ArtistId");
+
+                    b.HasIndex("ArtistId");
+
+                    b.HasIndex("AlbumId", "Ordinal");
+
+                    b.ToTable("AlbumArtists");
+                });
+
             modelBuilder.Entity("Cosine.Core.Entities.AlbumGenre", b =>
                 {
                     b.Property<Guid>("AlbumId")
@@ -1243,6 +1280,25 @@ namespace Cosine.Infrastructure.Migrations
                     b.Navigation("Artist");
                 });
 
+            modelBuilder.Entity("Cosine.Core.Entities.AlbumArtist", b =>
+                {
+                    b.HasOne("Cosine.Core.Entities.Album", "Album")
+                        .WithMany("AlbumArtists")
+                        .HasForeignKey("AlbumId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Cosine.Core.Entities.Artist", "Artist")
+                        .WithMany("AlbumArtists")
+                        .HasForeignKey("ArtistId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Album");
+
+                    b.Navigation("Artist");
+                });
+
             modelBuilder.Entity("Cosine.Core.Entities.AlbumGenre", b =>
                 {
                     b.HasOne("Cosine.Core.Entities.Album", "Album")
@@ -1602,6 +1658,8 @@ namespace Cosine.Infrastructure.Migrations
 
             modelBuilder.Entity("Cosine.Core.Entities.Album", b =>
                 {
+                    b.Navigation("AlbumArtists");
+
                     b.Navigation("AlbumGenres");
 
                     b.Navigation("Tracks");
@@ -1609,6 +1667,8 @@ namespace Cosine.Infrastructure.Migrations
 
             modelBuilder.Entity("Cosine.Core.Entities.Artist", b =>
                 {
+                    b.Navigation("AlbumArtists");
+
                     b.Navigation("Albums");
 
                     b.Navigation("ArtistGenres");

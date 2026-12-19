@@ -6,6 +6,13 @@ public class AlbumSummaryDto
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public ArtistRef? Artist { get; set; }
+
+    /// <summary>All album-level artists in credit order, primary first.</summary>
+    public IReadOnlyList<ArtistRef> Artists { get; set; } = [];
+
+    /// <summary>The album credit as one renderable string - "Headhunterz &amp; Crystal Lake".</summary>
+    public string DisplayArtist { get; set; } = string.Empty;
+
     public int? Year { get; set; }
     public int TrackCount { get; set; }
     public long DurationMs { get; set; }

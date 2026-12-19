@@ -43,8 +43,9 @@ public class MediaLibraryService : IMediaLibraryService
         if (cached is not null)
             return JsonSerializer.Deserialize<List<Artist>>(cached, JsonOptions)!;
 
-        // Project without ImageBlob (keeps the cache entry small) and with album id
-        // stubs so AlbumCount survives both the projection and the cache round-trip.
+        // Project without ImageBlob (keeps the cache entry small) and with album id stubs so
+        // AlbumCount survives both the projection and the cache round-trip. Membership comes
+        // from both the primary Album.ArtistId and the album-level artist credit table.
         var artists = await _db.Artists
             .AsNoTracking()
             .OrderBy(a => a.SortName)
@@ -56,10 +57,29 @@ public class MediaLibraryService : IMediaLibraryService
                 MusicBrainzId = a.MusicBrainzId,
                 StarCount = a.StarCount,
                 CreatedAt = a.CreatedAt,
-                UpdatedAt = a.UpdatedAt,
-                Albums = a.Albums.Select(al => new Album { Id = al.Id }).ToList()
+                UpdatedAt = a.UpdatedAt
             })
             .ToListAsync(ct);
+
+        var byId = artists.ToDictionary(a => a.Id);
+        var primaryLinks = await _db.Albums
+            .AsNoTracking()
+            .Select(al => new { al.ArtistId, al.Id })
+            .ToListAsync(ct);
+        var creditLinks = await _db.AlbumArtists
+            .AsNoTracking()
+            .Select(aa => new { aa.ArtistId, aa.AlbumId })
+            .ToListAsync(ct);
+        var albumIdsByArtist = primaryLinks
+            .Select(x => (ArtistId: x.ArtistId, Id: x.Id))
+            .Concat(creditLinks.Select(x => (ArtistId: x.ArtistId, Id: x.AlbumId)))
+            .GroupBy(x => x.ArtistId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Id).Distinct().ToList());
+        foreach (var artist in artists)
+        {
+            if (albumIdsByArtist.TryGetValue(artist.Id, out var ids))
+                artist.Albums = ids.Select(id => new Album { Id = id }).ToList();
+        }
 
         await _cache.SetStringAsync(key, JsonSerializer.Serialize(artists, JsonOptions), LibraryCache.EntryOptions, ct);
         return artists;
@@ -84,15 +104,24 @@ public class MediaLibraryService : IMediaLibraryService
 
         var artist = await _db.Artists
             .AsNoTracking()
-            // Newest release first - the discography reads chronologically on the artist
-            // page and in every Subsonic client. Year is the finest granularity we store,
-            // so same-year releases fall back to name. Untagged albums (Year null) sink to
-            // the bottom rather than floating to the top on a DESC sort.
-            .Include(a => a.Albums.OrderByDescending(al => al.Year ?? 0).ThenBy(al => al.SortName))
             .FirstOrDefaultAsync(a => a.Id == id, ct);
 
         if (artist is not null)
         {
+            // The discography includes albums credited to this artist as an album artist,
+            // not only albums whose primary (Album.ArtistId) they are.
+            artist.Albums = await _db.Albums
+                .AsNoTracking()
+                .Include(a => a.Artist)
+                .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
+                .Where(a => a.ArtistId == id || a.AlbumArtists.Any(aa => aa.ArtistId == id))
+                // Newest release first - the discography reads chronologically on the artist
+                // page and in every Subsonic client. Year is the finest granularity we store,
+                // so same-year releases fall back to name. Untagged albums (Year null) sink to
+                // the bottom rather than floating to the top on a DESC sort.
+                .OrderByDescending(a => a.Year ?? 0).ThenBy(a => a.SortName)
+                .ToListAsync(ct);
+
             // Store without navigation properties for clean cache
             var cacheArtist = new Artist
             {
@@ -117,7 +146,9 @@ public class MediaLibraryService : IMediaLibraryService
                     TrackCount = a.TrackCount,
                     StarCount = a.StarCount,
                     CreatedAt = a.CreatedAt,
-                    UpdatedAt = a.UpdatedAt
+                    UpdatedAt = a.UpdatedAt,
+                    AlbumArtists = a.AlbumArtists.OrderBy(aa => aa.Ordinal)
+                        .Select(StripAlbumArtist).ToList()
                 }).ToList()
             };
             await _cache.SetStringAsync(key, JsonSerializer.Serialize(cacheArtist, JsonOptions), LibraryCache.EntryOptions, ct);
@@ -138,7 +169,8 @@ public class MediaLibraryService : IMediaLibraryService
             var albums = await _db.Albums
                 .AsNoTracking()
                 .Include(a => a.Artist)
-                .Where(a => a.ArtistId == artistId.Value)
+                .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
+                .Where(a => a.ArtistId == artistId.Value || a.AlbumArtists.Any(aa => aa.ArtistId == artistId.Value))
                 .OrderBy(a => a.SortName)
                 .ToListAsync(ct);
 
@@ -153,6 +185,7 @@ public class MediaLibraryService : IMediaLibraryService
         return await _db.Albums
             .AsNoTracking()
             .Include(a => a.Artist)
+            .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
             .OrderBy(a => a.SortName)
             .ToListAsync(ct);
     }
@@ -180,6 +213,7 @@ public class MediaLibraryService : IMediaLibraryService
         var album = await _db.Albums
             .AsNoTracking()
             .Include(a => a.Artist)
+            .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
             .Include(a => a.Tracks.OrderBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber))
                 .ThenInclude(t => t.Artist)
             // The ordering is repeated verbatim rather than left off: EF rejects the same
@@ -207,6 +241,7 @@ public class MediaLibraryService : IMediaLibraryService
                 StarCount = album.StarCount,
                 CreatedAt = album.CreatedAt,
                 UpdatedAt = album.UpdatedAt,
+                AlbumArtists = album.AlbumArtists.OrderBy(aa => aa.Ordinal).Select(StripAlbumArtist).ToList(),
                 Tracks = album.Tracks.Select(t => StripTrack(t)).ToList()
             };
             await _cache.SetStringAsync(key, JsonSerializer.Serialize(cacheAlbum, JsonOptions), LibraryCache.EntryOptions, ct);
@@ -261,6 +296,7 @@ public class MediaLibraryService : IMediaLibraryService
             // somebody else's album and carry somebody else's primary artist id.
             .Where(t => t.ArtistId == artistId
                 || t.Album.ArtistId == artistId
+                || t.Album.AlbumArtists.Any(aa => aa.ArtistId == artistId)
                 || t.TrackArtists.Any(ta => ta.ArtistId == artistId))
             // Album order, so the Play button queues discographies the way they were sequenced.
             // Album id breaks ties between two albums sharing a sort name, without which the
@@ -364,6 +400,7 @@ public class MediaLibraryService : IMediaLibraryService
             return await _db.Albums
                 .AsNoTracking()
                 .Include(a => a.Artist)
+                .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
                 .OrderByDescending(a => a.CreatedAt)
                 .Skip(offset)
                 .Take(limit)
@@ -380,6 +417,7 @@ public class MediaLibraryService : IMediaLibraryService
         var albums = await _db.Albums
             .AsNoTracking()
             .Include(a => a.Artist)
+            .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
             .OrderByDescending(a => a.CreatedAt)
             .Take(limit)
             .ToListAsync(ct);
@@ -400,6 +438,7 @@ public class MediaLibraryService : IMediaLibraryService
         var albums = await _db.Albums
             .AsNoTracking()
             .Include(a => a.Artist)
+            .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
             .OrderBy(_ => EF.Functions.Random())
             .Take(limit)
             .ToListAsync(ct);
@@ -409,7 +448,10 @@ public class MediaLibraryService : IMediaLibraryService
 
     public async Task<IReadOnlyList<Album>> GetAlbumsAlphabeticalAsync(bool byArtist, int offset, int limit, CancellationToken ct = default)
     {
-        var query = _db.Albums.AsNoTracking().Include(a => a.Artist).AsQueryable();
+        var query = _db.Albums.AsNoTracking()
+            .Include(a => a.Artist)
+            .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
+            .AsQueryable();
 
         query = byArtist
             ? query.OrderBy(a => a.Artist.SortName).ThenBy(a => a.SortName)
@@ -428,6 +470,7 @@ public class MediaLibraryService : IMediaLibraryService
         var query = _db.Albums
             .AsNoTracking()
             .Include(a => a.Artist)
+            .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
             .Where(a => a.Year != null && a.Year >= min && a.Year <= max);
 
         query = descending
@@ -442,6 +485,7 @@ public class MediaLibraryService : IMediaLibraryService
         return await _db.Albums
             .AsNoTracking()
             .Include(a => a.Artist)
+            .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
             .Where(a => a.Tracks.Any(t => t.TrackGenres.Any(tg => tg.Genre.Name == genre)))
             .OrderBy(a => a.SortName)
             .Skip(offset)
@@ -473,6 +517,7 @@ public class MediaLibraryService : IMediaLibraryService
         return await _db.Albums
             .AsNoTracking()
             .Include(a => a.Artist)
+            .Include(a => a.AlbumArtists.OrderBy(aa => aa.Ordinal)).ThenInclude(aa => aa.Artist)
             .Where(a => a.StarCount > 0)
             .OrderByDescending(a => a.StarCount)
             .ThenBy(a => a.SortName)
@@ -589,6 +634,18 @@ public class MediaLibraryService : IMediaLibraryService
         TrackCount = album.TrackCount,
         StarCount = album.StarCount,
         CreatedAt = album.CreatedAt,
-        UpdatedAt = album.UpdatedAt
+        UpdatedAt = album.UpdatedAt,
+        AlbumArtists = album.AlbumArtists.OrderBy(aa => aa.Ordinal).Select(StripAlbumArtist).ToList()
+    };
+
+    private static AlbumArtist StripAlbumArtist(AlbumArtist aa) => new()
+    {
+        AlbumId = aa.AlbumId,
+        ArtistId = aa.ArtistId,
+        Ordinal = aa.Ordinal,
+        CreditedAs = aa.CreditedAs,
+        JoinPhrase = aa.JoinPhrase,
+        Source = aa.Source,
+        Artist = StripArtist(aa.Artist)!
     };
 }

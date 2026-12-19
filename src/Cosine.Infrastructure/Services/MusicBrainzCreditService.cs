@@ -303,46 +303,12 @@ public class MusicBrainzCreditService : IMusicBrainzCreditService
     }
 
     /// <summary>
-    /// Resolves a credited artist, matching on MusicBrainz id first so two artists sharing a
-    /// name stay apart. Mirrors the scanner's rule that a name-only match may not claim an
-    /// artist that already carries a different id.
+    /// Resolves a credited artist through the shared identity rules: MusicBrainz id first when
+    /// it agrees, exact name for a previously-unowned row, and never a rename based on tag text.
     /// </summary>
-    private static async Task<Artist> GetOrCreateArtistAsync(
+    private static Task<Artist> GetOrCreateArtistAsync(
         Data.CosineDbContext db, string name, string? mbid, DateTimeOffset now, CancellationToken ct)
-    {
-        Artist? artist = null;
-        if (mbid is not null)
-        {
-            artist = db.Artists.Local.FirstOrDefault(a => a.MusicBrainzId == mbid)
-                ?? await db.Artists.FirstOrDefaultAsync(a => a.MusicBrainzId == mbid, ct);
-        }
-
-        artist ??= db.Artists.Local.FirstOrDefault(a => a.Name == name && (mbid is null || a.MusicBrainzId is null))
-            ?? await db.Artists.FirstOrDefaultAsync(a => a.Name == name && (mbid == null || a.MusicBrainzId == null), ct);
-
-        if (artist is not null)
-        {
-            // A known artist that was never tagged with an id gets one; the name is left alone,
-            // because the library's spelling is the one its albums and stars already use.
-            if (mbid is not null && artist.MusicBrainzId != mbid)
-            {
-                artist.MusicBrainzId = mbid;
-                artist.UpdatedAt = now;
-            }
-            return artist;
-        }
-
-        artist = new Artist
-        {
-            Name = name,
-            SortName = name,
-            MusicBrainzId = mbid,
-            CreatedAt = now,
-            UpdatedAt = now
-        };
-        db.Artists.Add(artist);
-        return artist;
-    }
+        => ArtistIdentityResolver.GetOrCreateAsync(db, name, name.Trim(), mbid, now, ct);
 
     private Task RememberMissAsync(Guid albumId, CancellationToken ct)
         => _cache.SetAsync(

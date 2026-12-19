@@ -46,7 +46,12 @@ export interface TrackDto {
 export interface AlbumSummaryDto {
   id: string;
   name: string;
+  /** The album's primary artist. Album-level collaborators live in `artists`. */
   artist?: ArtistRef;
+  /** Every album-level artist, in credit order, primary first. */
+  artists: ArtistRef[];
+  /** The album credit as one renderable string - "Headhunterz & Crystal Lake". */
+  displayArtist: string;
   year?: number;
   trackCount: number;
   durationMs: number;

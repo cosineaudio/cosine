@@ -491,4 +491,50 @@ public class MediaLibraryServiceDbTests
         Assert.Equal(0, stats.TotalSizeBytes);
         Assert.Equal(0, stats.TotalDurationMs);
     }
+
+    [Fact]
+    public async Task CollaborativeAlbum_AppearsInEveryAlbumArtistDiscography()
+    {
+        using var sp = new TestServiceProvider();
+        var service = sp.Get<MediaLibraryService>();
+        var db = sp.DbContext;
+
+        var primary = new Artist { Id = Guid.NewGuid(), Name = "Headhunterz", SortName = "headhunterz" };
+        var collaborator = new Artist { Id = Guid.NewGuid(), Name = "Crystal Lake", SortName = "crystal lake" };
+        var album = new Album
+        {
+            Id = Guid.NewGuid(), Name = "Live Your Life", SortName = "live your life",
+            ArtistId = primary.Id, Artist = primary, Year = 2015
+        };
+        album.AlbumArtists.Add(new AlbumArtist
+        {
+            AlbumId = album.Id, ArtistId = primary.Id, Ordinal = 0,
+            CreditedAs = "Headhunterz", JoinPhrase = " & ", Artist = primary
+        });
+        album.AlbumArtists.Add(new AlbumArtist
+        {
+            AlbumId = album.Id, ArtistId = collaborator.Id, Ordinal = 1,
+            CreditedAs = "Crystal Lake", JoinPhrase = "", Artist = collaborator
+        });
+        var track = new Track
+        {
+            Id = Guid.NewGuid(), Title = "Live Your Life", SortTitle = "live your life",
+            AlbumId = album.Id, ArtistId = primary.Id, FilePath = "live.flac"
+        };
+        db.Artists.AddRange(primary, collaborator);
+        db.Albums.Add(album);
+        db.Tracks.Add(track);
+        await db.SaveChangesAsync();
+
+        var primaryDetail = await service.GetArtistAsync(primary.Id);
+        var collaboratorDetail = await service.GetArtistAsync(collaborator.Id);
+        Assert.Contains(primaryDetail!.Albums, a => a.Id == album.Id);
+        Assert.Contains(collaboratorDetail!.Albums, a => a.Id == album.Id);
+
+        var collaboratorAlbums = await service.GetAlbumsAsync(collaborator.Id);
+        Assert.Contains(collaboratorAlbums, a => a.Id == album.Id);
+
+        var songs = await service.GetArtistSongsAsync(collaborator.Id);
+        Assert.Contains(songs, t => t.Id == track.Id);
+    }
 }

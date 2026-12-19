@@ -189,10 +189,22 @@ public class SimilarityService : ISimilarityService
         // the full candidate pool. Album id stubs mirror MediaLibraryService.GetArtistsAsync
         // so ArtistID3.AlbumCount (which reads Artist.Albums.Count) is correct downstream.
         var rankedIds = ranked.Select(r => r.ArtistId).ToList();
-        var albumStubs = (await _db.Albums
-                .Where(al => rankedIds.Contains(al.ArtistId))
-                .Select(al => new { al.ArtistId, al.Id })
-                .ToListAsync(ct))
+        var albumRows = await _db.Albums
+            .Where(al => rankedIds.Contains(al.ArtistId)
+                || al.AlbumArtists.Any(aa => rankedIds.Contains(aa.ArtistId)))
+            .Select(al => new
+            {
+                al.Id,
+                al.ArtistId,
+                OtherArtistIds = al.AlbumArtists.Select(aa => aa.ArtistId).ToList()
+            })
+            .ToListAsync(ct);
+        var rankedSet = rankedIds.ToHashSet();
+        var albumStubs = albumRows
+            .SelectMany(al => new[] { al.ArtistId }.Concat(al.OtherArtistIds)
+                .Where(rankedSet.Contains)
+                .Distinct()
+                .Select(id => new { ArtistId = id, al.Id }))
             .GroupBy(x => x.ArtistId)
             .ToDictionary(g => g.Key, g => g.Select(x => new Album { Id = x.Id }).ToList());
 

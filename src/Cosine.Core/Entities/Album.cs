@@ -22,4 +22,5 @@ public class Album
     public Artist Artist { get; set; } = null!;
     public ICollection<Track> Tracks { get; set; } = new List<Track>();
     public ICollection<AlbumGenre> AlbumGenres { get; set; } = new List<AlbumGenre>();
+    public ICollection<AlbumArtist> AlbumArtists { get; set; } = new List<AlbumArtist>();
 }

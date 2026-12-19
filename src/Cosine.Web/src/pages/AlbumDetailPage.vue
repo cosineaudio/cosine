@@ -16,6 +16,7 @@ import SkeletonTrackList from '@/components/ui/SkeletonTrackList.vue';
 import { useDominantColor } from '@/composables/useDominantColor';
 import { useDeferredLoading } from '@/composables/useDeferredLoading';
 import { countLabel, formatTotalTime } from '@/lib/format';
+import { creditSegments } from '@/lib/artistCredit';
 import type { AlbumDetail, Track } from '@/api/types';
 
 const props = defineProps<{ id: string }>();
@@ -32,6 +33,16 @@ const showSkeleton = useDeferredLoading(loading);
 const tracks = computed(() => album.value?.song ?? []);
 const { tint } = useDominantColor(() => (album.value ? album.value.coverArt ?? album.value.id : null));
 const isFav = computed(() => (album.value ? favorites.isAlbum(album.value.id) : false));
+const artistSegments = computed(() => {
+  const a = album.value;
+  if (!a) return [];
+  return creditSegments({
+    displayArtist: a.displayArtist ?? a.artist,
+    artist: a.artist,
+    artistId: a.artistId,
+    artists: a.artists,
+  });
+});
 
 // Group by disc only when the album genuinely spans multiple discs.
 const discs = computed(() => {
@@ -96,14 +107,17 @@ watch(() => props.id, load);
     <ContextMenu :items="menuItems" context-menu>
     <PageHeader kicker="Album" :title="album.name" :cover-art="album.coverArt ?? album.id" :tint="tint">
       <template #meta>
-        <RouterLink
-          v-if="album.artistId"
-          :to="{ name: 'artist', params: { id: album.artistId } }"
-          class="font-medium text-text transition-colors hover:text-accent"
-        >
-          {{ album.artist }}
-        </RouterLink>
-        <span v-else>{{ album.artist }}</span>
+        <template v-if="artistSegments.length">
+          <template v-for="(segment, i) in artistSegments" :key="i">
+            <RouterLink
+              v-if="segment.id"
+              :to="{ name: 'artist', params: { id: segment.id } }"
+              class="font-medium text-text transition-colors hover:text-accent"
+            >{{ segment.text }}</RouterLink>
+            <span v-else>{{ segment.text }}</span>
+          </template>
+        </template>
+        <span v-else>{{ album.displayArtist || album.artist }}</span>
         <span v-if="album.year">· {{ album.year }}</span>
         <span>· {{ countLabel(album.songCount, 'track') }}</span>
         <span>· {{ formatTotalTime(album.duration) }}</span>

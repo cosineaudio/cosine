@@ -63,21 +63,65 @@ public static partial class WebDtoMapper
     [MapperIgnoreTarget(nameof(TrackDto.UserRating))]
     private static partial TrackDto MapTrack(Track track);
 
+    public static AlbumSummaryDto ToSummaryDto(Album album)
+    {
+        var dto = MapAlbumSummary(album);
+        ApplyAlbumCredit(album, dto);
+        return dto;
+    }
+
     [MapProperty(nameof(Album.Id), nameof(AlbumSummaryDto.ArtworkId))]
+    [MapperIgnoreTarget(nameof(AlbumSummaryDto.Artist))]
+    [MapperIgnoreTarget(nameof(AlbumSummaryDto.Artists))]
+    [MapperIgnoreTarget(nameof(AlbumSummaryDto.DisplayArtist))]
     [MapperIgnoreTarget(nameof(AlbumSummaryDto.UserRating))]
-    public static partial AlbumSummaryDto ToSummaryDto(Album album);
+    private static partial AlbumSummaryDto MapAlbumSummary(Album album);
 
     public static AlbumDetailDto ToDetailDto(Album album)
     {
         var dto = MapAlbumDetail(album);
+        ApplyAlbumCredit(album, dto);
         dto.Tracks = album.Tracks.Select(ToDto).ToList();
         return dto;
     }
 
     [MapProperty(nameof(Album.Id), nameof(AlbumDetailDto.ArtworkId))]
+    [MapperIgnoreTarget(nameof(AlbumDetailDto.Artist))]
+    [MapperIgnoreTarget(nameof(AlbumDetailDto.Artists))]
+    [MapperIgnoreTarget(nameof(AlbumDetailDto.DisplayArtist))]
     [MapperIgnoreTarget(nameof(AlbumDetailDto.UserRating))]
     [MapperIgnoreTarget(nameof(AlbumDetailDto.Tracks))]
     private static partial AlbumDetailDto MapAlbumDetail(Album album);
+
+    /// <summary>
+    /// Fills the album artist credit from the ordinal AlbumArtist rows, falling back to the
+    /// single primary Artist for albums scanned before album credits existed. Mirrors
+    /// <see cref="ToDto(Track)"/> so album and track lines render the same way.
+    /// </summary>
+    private static void ApplyAlbumCredit(Album album, AlbumSummaryDto dto)
+    {
+        var credits = album.AlbumArtists is { Count: > 0 }
+            ? album.AlbumArtists.OrderBy(aa => aa.Ordinal).ToList()
+            : [];
+
+        if (credits.Count > 0)
+        {
+            dto.Artists = credits
+                .Select(aa => new ArtistRef(aa.ArtistId, aa.Artist?.Name ?? aa.CreditedAs))
+                .ToList();
+            dto.DisplayArtist = ArtistCreditParsing.Display(
+                credits.Select(aa => (aa.CreditedAs, aa.JoinPhrase)).ToList(),
+                dto.Artists[0].Name);
+            dto.Artist = dto.Artists[0];
+            return;
+        }
+
+        dto.Artist = album.Artist is not null
+            ? new ArtistRef(album.Artist.Id, album.Artist.Name)
+            : null;
+        dto.Artists = dto.Artist is not null ? [dto.Artist] : [];
+        dto.DisplayArtist = dto.Artist?.Name ?? string.Empty;
+    }
 
     [MapProperty(nameof(Artist.Id), nameof(ArtistSummaryDto.ArtworkId))]
     [MapProperty("Albums.Count", nameof(ArtistSummaryDto.AlbumCount))]

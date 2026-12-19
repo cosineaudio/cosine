@@ -23,6 +23,7 @@ public class CosineDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<Track> Tracks => Set<Track>();
     public DbSet<Lyric> Lyrics => Set<Lyric>();
     public DbSet<TrackArtist> TrackArtists => Set<TrackArtist>();
+    public DbSet<AlbumArtist> AlbumArtists => Set<AlbumArtist>();
     public DbSet<Genre> Genres => Set<Genre>();
     public DbSet<TrackGenre> TrackGenres => Set<TrackGenre>();
     public DbSet<AlbumGenre> AlbumGenres => Set<AlbumGenre>();

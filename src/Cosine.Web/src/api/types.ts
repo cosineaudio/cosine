@@ -14,6 +14,10 @@ export interface Album {
   name: string;
   artist?: string;
   artistId?: string;
+  /** Every album-level artist in credit order, primary first. */
+  artists?: { id: string; name: string }[];
+  /** The full album artist credit - "Headhunterz & Crystal Lake". */
+  displayArtist?: string;
   coverArt?: string;
   songCount: number;
   duration: number;
