@@ -314,4 +314,42 @@ public class ScanJobTrackCreditTests
         await db.SaveChangesAsync();
         Assert.Single(await db.AlbumArtists.Where(aa => aa.AlbumId == album.Id).ToListAsync());
     }
+
+    /// <summary>
+    /// Identity repair repoints a MusicBrainz credit row in the same change tracker that the
+    /// scan then syncs. Sync must see that pending row instead of inserting a duplicate with
+    /// the same (TrackId, ArtistId) key - the "another instance with the same key is already
+    /// being tracked" failure during a repair scan.
+    /// </summary>
+    [Fact]
+    public async Task RepairedCredit_DoesNotDuplicateTrackArtistInTheSameUnitOfWork()
+    {
+        using var sp = new TestServiceProvider();
+        var db = sp.DbContext;
+        const string mbid = "79dbc936-adf2-4a29-8e01-c1fbe5613b0a";
+        var corrupt = new Artist
+        {
+            Id = Guid.NewGuid(), Name = "Wildstylez, Headhunterz and Noisecontrollers",
+            SortName = "wildstylez, headhunterz and noisecontrollers", MusicBrainzId = mbid
+        };
+        var clean = AddArtist(db, "Headhunterz");
+        db.Artists.Add(corrupt);
+        var track = AddTrack(db, corrupt, "Live Your Life");
+        await db.SaveChangesAsync();
+        db.TrackArtists.Add(new TrackArtist
+        {
+            TrackId = track.Id, ArtistId = corrupt.Id, Ordinal = 0,
+            CreditedAs = "Headhunterz", Source = TrackArtistSource.MusicBrainz
+        });
+        await db.SaveChangesAsync();
+
+        var resolved = await Cosine.Infrastructure.Services.ArtistIdentityResolver.GetOrCreateAsync(
+            db, "Headhunterz", "headhunterz", mbid, DateTimeOffset.UtcNow, default);
+        await SyncAsync(db, track, resolved, "Headhunterz", isNew: false);
+        await db.SaveChangesAsync();
+
+        var credit = Assert.Single(db.TrackArtists.Where(ta => ta.TrackId == track.Id));
+        Assert.Equal(clean.Id, credit.ArtistId);
+        Assert.Equal(TrackArtistSource.MusicBrainz, credit.Source);
+    }
 }

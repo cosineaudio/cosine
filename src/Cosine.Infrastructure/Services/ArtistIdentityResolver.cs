@@ -20,7 +20,7 @@ public static class ArtistIdentityResolver
 {
     public static async Task<Artist> GetOrCreateAsync(
         CosineDbContext db, string name, string sortName, string? mbid,
-        DateTimeOffset now, CancellationToken ct)
+        DateTimeOffset now, CancellationToken ct, bool trustMbidNameMismatch = false)
     {
         var trimmed = name.Trim();
         var nameMatches = await FindAllAsync(db, a => a.Name == trimmed, ct);
@@ -72,7 +72,9 @@ public static class ArtistIdentityResolver
             return byName;
         }
 
-        if (byMbid is not null && !IsCompoundCreditName(byMbid.Name))
+        if (byMbid is not null && !IsCompoundCreditName(byMbid.Name)
+            && (trustMbidNameMismatch
+                || string.Equals(byMbid.Name, trimmed, StringComparison.OrdinalIgnoreCase)))
         {
             // Same immutable identity, perhaps a tag spelling/case variant. Do not rename it.
             return byMbid;
@@ -80,8 +82,14 @@ public static class ArtistIdentityResolver
 
         // Never reuse a corrupted compound row's identity for an unrelated name. If the name is
         // one of its component credits, the id can follow the clean name; otherwise leave the
-        // stale owner alone so it can be swept once nothing references it.
+        // stale owner alone so it can be swept once nothing references it. A non-compound row
+        // with a different name and the same id is likewise a different credit on a multi-artist
+        // tag ("Builder;Headhunterz" carrying Headhunterz's id): tag resolution creates the
+        // clean name without stealing the id; MusicBrainz canonical resolution opts into reuse.
         string? newMbid = mbid;
+        if (byMbid is not null && !IsCompoundCreditName(byMbid.Name)
+            && !string.Equals(byMbid.Name, trimmed, StringComparison.OrdinalIgnoreCase))
+            newMbid = null;
         var repointFrom = false;
         if (byMbid is not null && IsCompoundCreditName(byMbid.Name))
         {
@@ -122,8 +130,11 @@ public static class ArtistIdentityResolver
         CosineDbContext db, Guid fromArtistId, Artist target, CancellationToken ct)
     {
         var rows = await db.TrackArtists.Where(ta => ta.ArtistId == fromArtistId).ToListAsync(ct);
-        foreach (var local in db.TrackArtists.Local.Where(ta => ta.ArtistId == fromArtistId))
+        foreach (var entry in db.ChangeTracker.Entries<TrackArtist>())
         {
+            if (entry.State == EntityState.Deleted || entry.Entity.ArtistId != fromArtistId)
+                continue;
+            var local = entry.Entity;
             if (rows.All(r => r.TrackId != local.TrackId))
                 rows.Add(local);
         }
@@ -133,8 +144,11 @@ public static class ArtistIdentityResolver
                 .Select(ta => ta.TrackId)
                 .ToListAsync(ct))
             .ToHashSet();
-        foreach (var local in db.TrackArtists.Local.Where(ta => ta.ArtistId == target.Id))
-            targetTrackIds.Add(local.TrackId);
+        foreach (var entry in db.ChangeTracker.Entries<TrackArtist>())
+        {
+            if (entry.State != EntityState.Deleted && entry.Entity.ArtistId == target.Id)
+                targetTrackIds.Add(entry.Entity.TrackId);
+        }
 
         foreach (var row in rows.Where(r =>
                      string.Equals(r.CreditedAs, target.Name, StringComparison.OrdinalIgnoreCase)))

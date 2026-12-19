@@ -308,7 +308,8 @@ public class MusicBrainzCreditService : IMusicBrainzCreditService
     /// </summary>
     private static Task<Artist> GetOrCreateArtistAsync(
         Data.CosineDbContext db, string name, string? mbid, DateTimeOffset now, CancellationToken ct)
-        => ArtistIdentityResolver.GetOrCreateAsync(db, name, name.Trim(), mbid, now, ct);
+        => ArtistIdentityResolver.GetOrCreateAsync(db, name, name.Trim(), mbid, now, ct,
+            trustMbidNameMismatch: true);
 
     private Task RememberMissAsync(Guid albumId, CancellationToken ct)
         => _cache.SetAsync(

@@ -794,7 +794,12 @@ public class ScanJob : IJob
         }
 
         var albumArtistName = albumArtistCredits[0].Name;
-        var albumArtistMbid = info.MusicBrainzAlbumArtistId ?? (info.AlbumArtistName is null ? info.MusicBrainzArtistId : null);
+        var albumArtistMbid = info.MusicBrainzAlbumArtistId;
+        // A file's artist MBID belongs to its primary track artist. Use it for the album artist
+        // too when they are the same credit and no explicit album-artist id was written - this
+        // is the common Lidarr case and is what lets a rescan repair a corrupt identity row.
+        if (albumArtistMbid is null && (info.AlbumArtistName is null || primaryName == albumArtistName))
+            albumArtistMbid = info.MusicBrainzArtistId;
 
         var albumArtist = await GetOrCreateArtistAsync(db, albumArtistName, albumArtistSortName, albumArtistMbid, now, ct);
 
@@ -955,8 +960,27 @@ public class ScanJob : IJob
         CancellationToken ct)
     {
         var existing = isNew
-            ? []
+            ? new List<TrackArtist>()
             : await db.TrackArtists.Where(ta => ta.TrackId == track.Id).ToListAsync(ct);
+
+        // Identity repair can remove/re-add credit rows earlier in this same unit of work.
+        // Include those tracked changes so Sync never inserts a second instance with the same
+        // (TrackId, ArtistId) key while the first is still pending in the change tracker.
+        var deletedKeys = db.ChangeTracker.Entries<TrackArtist>()
+            .Where(e => e.State == EntityState.Deleted)
+            .Select(e => (e.Entity.TrackId, e.Entity.ArtistId))
+            .ToHashSet();
+        if (deletedKeys.Count > 0)
+            existing.RemoveAll(ta => deletedKeys.Contains((ta.TrackId, ta.ArtistId)));
+
+        foreach (var entry in db.ChangeTracker.Entries<TrackArtist>())
+        {
+            if (entry.State == EntityState.Deleted || entry.Entity.TrackId != track.Id)
+                continue;
+            var entity = entry.Entity;
+            if (existing.All(ta => ta.ArtistId != entity.ArtistId))
+                existing.Add(entity);
+        }
 
         if (existing.Any(ta => ta.Source == TrackArtistSource.MusicBrainz))
             return;
