@@ -31,7 +31,7 @@ public class PlayHistoryCleanupJob : IJob
         _logger = logger;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         var sw = Stopwatch.StartNew();
         _logger.LogInformation(
@@ -42,7 +42,7 @@ public class PlayHistoryCleanupJob : IJob
 
         try
         {
-            var retentionDaysStr = await _settingsService.GetAsync(RetentionSettingKey, context.CancellationToken);
+            var retentionDaysStr = await _settingsService.GetAsync(RetentionSettingKey, cancellationToken);
             var retentionDays = int.TryParse(retentionDaysStr, out var d) && d > 0 ? d : DefaultRetentionDays;
             var retention = TimeSpan.FromDays(retentionDays);
             var cutoff = DateTimeOffset.UtcNow - retention;
@@ -52,7 +52,7 @@ public class PlayHistoryCleanupJob : IJob
                 retentionDays,
                 cutoff);
 
-            var removed = await _playHistory.CleanupAsync(retention, context.CancellationToken);
+            var removed = await _playHistory.CleanupAsync(retention, cancellationToken);
 
             _logger.LogInformation(
                 "Play history cleanup finished: Removed={RemovedCount}, RetentionDays={RetentionDays}, ElapsedMs={ElapsedMs}",

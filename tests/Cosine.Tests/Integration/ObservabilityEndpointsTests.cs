@@ -19,14 +19,13 @@ public sealed class ObservabilityEndpointsTests : IAsyncLifetime
 {
     private const string MetricsToken = "integration-metrics-token";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("pgvector/pgvector:pg17")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("pgvector/pgvector:pg17")
         .WithDatabase("cosine_observability_test")
         .WithUsername("cosine")
         .WithPassword("cosine_test")
         .Build();
 
-    private readonly RedisContainer _redis = new RedisBuilder().WithImage("redis:7-alpine").Build();
+    private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
 
     private string _mediaRoot = null!;
     private ObservabilityWebApplicationFactory _factory = null!;

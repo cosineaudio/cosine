@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
-import { LayoutDashboard, Users, Settings, ScanLine, Speaker, ArrowLeft, ShieldCheck } from 'lucide-vue-next'
+import { LayoutDashboard, Users, Settings, ScanLine, Speaker, ArrowLeft, ShieldCheck } from '@lucide/vue'
 import type { Component } from 'vue'
 import NavProgress from '@/components/ui/NavProgress.vue'
 

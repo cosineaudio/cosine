@@ -35,7 +35,7 @@ public class TranscodeCachePruneJob : IJob
         _logger = logger;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         var sw = Stopwatch.StartNew();
         _logger.LogInformation(
@@ -46,7 +46,7 @@ public class TranscodeCachePruneJob : IJob
 
         try
         {
-            var maxDiskBytesStr = await _settingsService.GetAsync(CacheMaxBytesSettingKey, context.CancellationToken);
+            var maxDiskBytesStr = await _settingsService.GetAsync(CacheMaxBytesSettingKey, cancellationToken);
             var maxDiskBytes = long.TryParse(maxDiskBytesStr, out var mb) && mb > 0
                 ? mb
                 : _transcodingOptions.Value.MaxCacheBytes;
@@ -56,7 +56,7 @@ public class TranscodeCachePruneJob : IJob
                 maxDiskBytes,
                 maxDiskBytes / (1024.0 * 1024 * 1024));
 
-            var removed = await _transcoding.PruneCacheAsync(maxDiskBytes, context.CancellationToken);
+            var removed = await _transcoding.PruneCacheAsync(maxDiskBytes, cancellationToken);
 
             _logger.LogInformation(
                 "Transcode cache prune finished: Removed={RemovedCount}, MaxDiskGB={MaxDiskGB:F1}, ElapsedMs={ElapsedMs}",

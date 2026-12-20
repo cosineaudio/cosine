@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Search, X } from 'lucide-vue-next';
+import { Search, X } from '@lucide/vue';
 import { useSearchStore } from '@/stores/search';
 
 const route = useRoute();

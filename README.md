@@ -11,7 +11,7 @@ A self-hosted music server with a web player and an OpenSubsonic API.
 - Transcode audio with FFmpeg.
 - Play to UPnP/DLNA and Sonos devices on your network.
 
-Built with .NET 10, Vue 3, PostgreSQL/pgvector, and Redis.
+Built with .NET 11, Vue 3, PostgreSQL/pgvector, and Redis.
 
 <a href="assets/screenshots/albums.png"><img src="assets/screenshots/albums.png" alt="Album library in Cosine's web player" width="640"></a>
 
@@ -196,8 +196,8 @@ Pull requests build without publishing.
 
 ## Development
 
-Requires the .NET 10 SDK, Node.js 22.12+ with npm, FFmpeg on `PATH`, and Docker
-with Compose. Prepare `.env` and your music directory as described under
+Requires the .NET 11 SDK, Node.js 26+ (current LTS) with npm, FFmpeg on `PATH`, and
+Docker with Compose. Prepare `.env` and your music directory as described under
 [Build from source](#build-from-source).
 
 Start the backing services and install frontend dependencies:

@@ -19,15 +19,13 @@ public sealed class IntegrationTestFixture : IAsyncLifetime
 
     public IntegrationTestFixture()
     {
-        _postgres = new PostgreSqlBuilder()
-            .WithImage("pgvector/pgvector:pg17")
+        _postgres = new PostgreSqlBuilder("pgvector/pgvector:pg17")
             .WithDatabase("cosine_test")
             .WithUsername("cosine")
             .WithPassword("cosine_test")
             .Build();
 
-        _redis = new RedisBuilder()
-            .WithImage("redis:7-alpine")
+        _redis = new RedisBuilder("redis:7-alpine")
             .Build();
     }
 

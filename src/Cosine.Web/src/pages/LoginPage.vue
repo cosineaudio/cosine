@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { LogIn } from 'lucide-vue-next'
+import { LogIn } from '@lucide/vue'
 import { useAuthStore } from '../stores/auth'
 import Spinner from '../components/ui/Spinner.vue'
 import { authApi, type AuthConfiguration } from '../api/auth'

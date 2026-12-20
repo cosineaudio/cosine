@@ -34,10 +34,10 @@ public class StatSnapshotJob : IJob
         _logger = logger;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         var sw = Stopwatch.StartNew();
-        var ct = context.CancellationToken;
+        var ct = cancellationToken;
 
         try
         {

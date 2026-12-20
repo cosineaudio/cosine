@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { toast } from 'vue-sonner';
-import { Play, Shuffle, Radio } from 'lucide-vue-next';
+import { Play, Shuffle, Radio } from '@lucide/vue';
 import { getArtist, getArtistInfo2, getTopSongs } from '@/api/browsing';
 import { useRadio } from '@/composables/useRadio';
 import { getArtistSongs } from '@/api/library';

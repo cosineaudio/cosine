@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { ShieldCheck, RefreshCw, ArrowUpRight } from 'lucide-vue-next';
+import { ShieldCheck, RefreshCw, ArrowUpRight } from '@lucide/vue';
 import { getLibraryHealth, type LibraryHealthReport } from '@/api/insights';
 import Spinner from '@/components/ui/Spinner.vue';
 

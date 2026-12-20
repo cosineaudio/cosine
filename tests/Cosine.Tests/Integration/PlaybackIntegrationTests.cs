@@ -40,14 +40,13 @@ public sealed class PlaybackIntegrationTests : IAsyncLifetime
     private const double ClockRate = 40.0;
     private static readonly TimeSpan TrackDuration = TimeSpan.FromSeconds(4);
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("pgvector/pgvector:pg17")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("pgvector/pgvector:pg17")
         .WithDatabase("cosine_playback_test")
         .WithUsername("cosine")
         .WithPassword("cosine_test")
         .Build();
 
-    private readonly RedisContainer _redis = new RedisBuilder().WithImage("redis:7-alpine").Build();
+    private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
 
     private CosineWebApplicationFactory _factory = null!;
     private string _mediaRoot = null!;

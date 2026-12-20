@@ -13,7 +13,7 @@ frontend's public files and copied into the application during its build.
 | Outfit (display; unmodified Latin variable font) | [Outfit](https://github.com/Outfitio/Outfit-Fonts), distributed by @fontsource-variable/outfit | [SIL OFL 1.1](src/Cosine.Web/public/licenses/outfit-OFL-1.1.txt) |
 | Inter (body/UI; @fontsource-variable/inter) | [Inter](https://github.com/rsms/inter) | [SIL OFL 1.1](src/Cosine.Web/public/licenses/inter-OFL-1.1.txt) |
 | JetBrains Mono (@fontsource-variable/jetbrains-mono) | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | [SIL OFL 1.1](src/Cosine.Web/public/licenses/jetbrains-mono-OFL-1.1.txt) |
-| Lucide icons (lucide-vue-next), including Feather-derived portions | [Lucide](https://github.com/lucide-icons/lucide) | [ISC and MIT](src/Cosine.Web/public/licenses/lucide-ISC-MIT.txt) |
+| Lucide icons (@lucide/vue), including Feather-derived portions | [Lucide](https://github.com/lucide-icons/lucide) | [ISC and MIT](src/Cosine.Web/public/licenses/lucide-ISC-MIT.txt) |
 
 The vendored Outfit font comes from
 https://cdn.jsdelivr.net/npm/@fontsource-variable/outfit@5.3.0/files/outfit-latin-wght-normal.woff2.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Heart } from 'lucide-vue-next';
+import { Heart } from '@lucide/vue';
 import type { InsightsExploration } from '@/api/insights';
 import CoverArt from '@/components/CoverArt.vue';
 import InsightCard from '@/components/insights/InsightCard.vue';

@@ -1,6 +1,6 @@
 import { computed, type ComputedRef } from 'vue';
 import { useRouter } from 'vue-router';
-import { Play, ListPlus, ListEnd, Disc, User, Heart, Radio } from 'lucide-vue-next';
+import { Play, ListPlus, ListEnd, Disc, User, Heart, Radio } from '@lucide/vue';
 import type { MenuItem } from '@/components/ui/ContextMenu.vue';
 import { useFavoritesStore } from '@/stores/favorites';
 import { usePlayback } from '@/composables/usePlayback';

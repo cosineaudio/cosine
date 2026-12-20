@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { Users } from 'lucide-vue-next';
+import { Users } from '@lucide/vue';
 import { getArtists } from '@/api/browsing';
 import { useFavoritesStore } from '@/stores/favorites';
 import ArtistCard from '@/components/ArtistCard.vue';

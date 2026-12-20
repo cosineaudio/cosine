@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { History, Play } from 'lucide-vue-next';
+import { History, Play } from '@lucide/vue';
 import { getAlbumList2 } from '@/api/lists';
 import { getRecentTracks } from '@/lib/recentTracks';
 import { useFavoritesStore } from '@/stores/favorites';

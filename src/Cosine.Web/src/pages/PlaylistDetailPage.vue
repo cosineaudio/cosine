@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
-import { Play, Shuffle, Radio, Pencil, Trash2, MoreHorizontal, Check, X, GripVertical } from 'lucide-vue-next';
+import { Play, Shuffle, Radio, Pencil, Trash2, MoreHorizontal, Check, X, GripVertical } from '@lucide/vue';
 import {
   getPlaylist,
   removePlaylistEntry,

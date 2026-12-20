@@ -7,7 +7,7 @@ import {
 import {
   Headphones, ListMusic, Mic2, Music2, Pause, Plus, Search, Users,
   Volume2, VolumeX,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import { usePartyGuestStore } from '@/stores/partyGuest';
 import {

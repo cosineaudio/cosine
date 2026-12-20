@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import {
   PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent,
 } from 'reka-ui';
-import { Copy, Check, Crown, Users } from 'lucide-vue-next';
+import { Copy, Check, Crown, Users } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import { usePartyStore } from '@/stores/party';
 import Spinner from '@/components/ui/Spinner.vue';

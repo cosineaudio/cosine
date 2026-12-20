@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { Play, ListPlus, ListEnd, User, Heart } from 'lucide-vue-next';
+import { Play, ListPlus, ListEnd, User, Heart } from '@lucide/vue';
 import CoverArt from '@/components/CoverArt.vue';
 import PlayButton from '@/components/ui/PlayButton.vue';
 import ContextMenu, { type MenuItem } from '@/components/ui/ContextMenu.vue';
-import { MoreHorizontal } from 'lucide-vue-next';
+import { MoreHorizontal } from '@lucide/vue';
 import { usePlayback } from '@/composables/usePlayback';
 import { usePlaylistMenu } from '@/composables/usePlaylistMenu';
 import { useFavoritesStore } from '@/stores/favorites';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Toaster } from 'vue-sonner';
-import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert } from 'lucide-vue-next';
+import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert } from '@lucide/vue';
 </script>
 
 <template>

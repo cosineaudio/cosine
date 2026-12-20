@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GripVertical, Trash2, Play, MoreHorizontal, Minus, Plus, Infinity as InfinityIcon } from 'lucide-vue-next';
+import { GripVertical, Trash2, Play, MoreHorizontal, Minus, Plus, Infinity as InfinityIcon } from '@lucide/vue';
 import type { Track } from '@/api/types';
 import CoverArt from '@/components/CoverArt.vue';
 import ArtistCredit from '@/components/ArtistCredit.vue';

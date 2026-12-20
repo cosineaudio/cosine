@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { Tags } from 'lucide-vue-next';
+import { Tags } from '@lucide/vue';
 import { getGenres } from '@/api/browsing';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';

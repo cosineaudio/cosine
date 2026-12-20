@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import {
   BarChart3, CalendarDays, ChevronLeft, ChevronRight, Clock3, Flame, ListMusic, Mic2, Moon, PlayCircle, Sparkles,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import { getInsights, type InsightsRange, type ListeningInsights } from '@/api/insights';
 import { getTrack } from '@/api/browsing';

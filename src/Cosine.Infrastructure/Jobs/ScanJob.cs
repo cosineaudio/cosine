@@ -73,7 +73,7 @@ public class ScanJob : IJob
     private Microsoft.AspNetCore.SignalR.IClientProxy Admins
         => _hubContext.Clients.Group(Hubs.ScanHub.AdminGroup);
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         var dataMap = context.MergedJobDataMap;
         if (!dataMap.ContainsKey(ScanLogIdKey))
@@ -83,18 +83,18 @@ public class ScanJob : IJob
         }
 
         var scanLogId = Guid.Parse(dataMap.GetString(ScanLogIdKey)!);
-        await RunAsync(scanLogId, context.CancellationToken);
+        await RunAsync(scanLogId, cancellationToken);
 
         // New artists from this scan have no picture yet - fetch them in the background.
-        await ArtistImageJob.TriggerAsync(context.Scheduler, context.CancellationToken);
+        await ArtistImageJob.TriggerAsync(context.Scheduler, cancellationToken);
 
         // New albums have only the credit their tags carried, which is usually just the primary
         // artist. Both jobs gate on their own setting and cost nothing while it is off.
-        await TrackCreditJob.TriggerAsync(context.Scheduler, context.CancellationToken);
+        await TrackCreditJob.TriggerAsync(context.Scheduler, cancellationToken);
 
         // New files have no audio analysis, so similarity would fall back to tags for them.
         // Gates on pgvector being available and on its own setting.
-        await AudioAnalysisJob.TriggerAsync(context.Scheduler, context.CancellationToken);
+        await AudioAnalysisJob.TriggerAsync(context.Scheduler, cancellationToken);
     }
 
     public async Task RunAsync(Guid scanLogId, CancellationToken ct)

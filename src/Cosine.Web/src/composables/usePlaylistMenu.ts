@@ -1,4 +1,4 @@
-import { ListPlus, ListMusic, Plus } from 'lucide-vue-next';
+import { ListPlus, ListMusic, Plus } from '@lucide/vue';
 import type { MenuItem } from '@/components/ui/ContextMenu.vue';
 import { usePlaylistsStore } from '@/stores/playlists';
 import { useUiStore } from '@/stores/ui';

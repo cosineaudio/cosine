@@ -4,7 +4,7 @@ import {
   Home, Search, Disc3, Mic2, Tags,
   Heart, ListMusic, Clock, Radio, BarChart3,
   ListVideo, PanelLeftClose, PanelLeft, SlidersHorizontal,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import { useAuthStore } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
 import { usePlaylistsStore } from '@/stores/playlists';

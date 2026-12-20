@@ -2,7 +2,6 @@ using Cosine.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Quartz;
-using Quartz.Impl;
 
 namespace Cosine.Tests.Unit;
 
@@ -16,7 +15,7 @@ public class ScanStartConcurrencyTests
 {
     private static async Task<(ScanService Service, IScheduler Scheduler)> CreateAsync(TestServiceProvider sp)
     {
-        var factory = new StdSchedulerFactory();
+        var factory = QuartzSchedulerBuilder.Create().Build();
         var service = new ScanService(sp.ScopeFactory, factory, NullLogger<ScanService>.Instance);
         return (service, await factory.GetScheduler());
     }

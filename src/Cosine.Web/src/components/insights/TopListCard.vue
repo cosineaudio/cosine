@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Play, TrendingDown, TrendingUp } from 'lucide-vue-next';
+import { Play, TrendingDown, TrendingUp } from '@lucide/vue';
 import type { InsightsTopEntry } from '@/api/insights';
 import CoverArt from '@/components/CoverArt.vue';
 import { formatMinutes, formatNumber } from '@/lib/insights';

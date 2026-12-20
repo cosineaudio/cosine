@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Home, Search, Library, Disc3 } from 'lucide-vue-next';
+import { Home, Search, Library, Disc3 } from '@lucide/vue';
 import { useRoute } from 'vue-router';
 import { useUiStore } from '@/stores/ui';
 import { usePlaybackStore } from '@/stores/playback';
