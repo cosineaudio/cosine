@@ -39,6 +39,14 @@ public class ScanJob : IJob
     // ChangeTracker.Clear() at the end of each batch.
     private const int BatchSize = 500;
 
+    static ScanJob()
+    {
+        // ATL catches metadata-read exceptions internally (e.g. a corrupt tag footer on an
+        // otherwise skipped file) and writes their stack traces straight to the console,
+        // bypassing the host logger. The scan already logs skipped unreadable files itself.
+        ATL.Settings.OutputStacktracesToConsole = false;
+    }
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IOptions<MediaOptions> _mediaOptions;
     private readonly ILogger<ScanJob> _logger;
@@ -902,7 +910,12 @@ public class ScanJob : IJob
         }
     }
 
-    private static async Task SyncTrackGenresAsync(
+    /// <summary>
+    /// Writes the track's genre join rows. The key is (track, genre), so a tag listing the
+    /// same genre twice - or a genre already pending in the change tracker from earlier in
+    /// the same unit of work - must not insert a second instance.
+    /// </summary>
+    public static async Task SyncTrackGenresAsync(
         Cosine.Infrastructure.Data.CosineDbContext db,
         TrackEntity track,
         string[] genreNames,
@@ -910,21 +923,34 @@ public class ScanJob : IJob
         CancellationToken ct)
     {
         var desired = new List<Genre>();
+        var desiredIds = new HashSet<Guid>();
         foreach (var genreName in genreNames)
-            desired.Add(await GetOrCreateGenreAsync(db, genreName, ct));
-
-        if (isNew)
         {
-            foreach (var genre in desired)
-                db.TrackGenres.Add(new TrackGenre { TrackId = track.Id, GenreId = genre.Id });
-            return;
+            var genre = await GetOrCreateGenreAsync(db, genreName, ct);
+            if (desiredIds.Add(genre.Id))
+                desired.Add(genre);
         }
 
-        var existing = await db.TrackGenres
-            .Where(tg => tg.TrackId == track.Id)
-            .ToListAsync(ct);
+        var existing = isNew
+            ? new List<TrackGenre>()
+            : await db.TrackGenres.Where(tg => tg.TrackId == track.Id).ToListAsync(ct);
 
-        var desiredIds = desired.Select(g => g.Id).ToHashSet();
+        var deletedKeys = db.ChangeTracker.Entries<TrackGenre>()
+            .Where(e => e.State == EntityState.Deleted)
+            .Select(e => (e.Entity.TrackId, e.Entity.GenreId))
+            .ToHashSet();
+        if (deletedKeys.Count > 0)
+            existing.RemoveAll(tg => deletedKeys.Contains((tg.TrackId, tg.GenreId)));
+
+        foreach (var entry in db.ChangeTracker.Entries<TrackGenre>())
+        {
+            if (entry.State == EntityState.Deleted || entry.Entity.TrackId != track.Id)
+                continue;
+            var entity = entry.Entity;
+            if (existing.All(tg => tg.GenreId != entity.GenreId))
+                existing.Add(entity);
+        }
+
         var existingIds = existing.Select(tg => tg.GenreId).ToHashSet();
 
         foreach (var stale in existing.Where(tg => !desiredIds.Contains(tg.GenreId)))
